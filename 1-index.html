@@ -1,0 +1,2590 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="description" content="شطرنج الأزمنة — شطرنج ٤D: أكتر من رقعة، نقلات بتعدّي الزمن، وخطوط زمنية بتتفرع.">
+<!-- شطرنج الأزمنة — لعبة شطرنج ٤D -->
+<title>شطرنج الأزمنة</title>
+<style>
+/* شطرنج الأزمنة — app styles. Phone first, no external assets, no web fonts. */
+:root{
+  --bg:#0b0705; --bg2:#170f0a; --card:#1a120c; --card2:#241710; --line:rgba(255,205,150,.15);
+  --ink:#f7eddd; --dim:#b6a084; --dim2:#8a7660;
+  --gold:#e8b45a; --gold2:#f6d79a; --teal:#46d6c2; --violet:#a98bf5; --rose:#f0779b; --lime:#b6e06b;
+  --lt:#d9c39c; --dk:#5c4029;
+  --tl0:#e8b45a; --tl1:#46d6c2; --tl2:#a98bf5; --tl3:#f0779b; --tl4:#b6e06b;
+  --r:16px;
+  --safeb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0;background:
+    radial-gradient(90% 46% at 50% 6%, #4a3524 0%, transparent 62%),
+    radial-gradient(70% 40% at 50% 46%, rgba(255,176,96,.14) 0%, transparent 70%),
+    linear-gradient(180deg,#150f0a 0%, #0b0705 46%, #060403 100%);
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;
+  font-size:15px;line-height:1.45;overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+b{font-weight:700}
+
+.app{height:100dvh;height:100vh;display:flex;flex-direction:column;max-width:640px;margin:0 auto;position:relative}
+.app::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(120% 60% at 50% 30%, rgba(255,190,120,.10), transparent 60%),
+             radial-gradient(100% 100% at 50% 50%, transparent 45%, rgba(0,0,0,.72) 100%)}
+.stage{position:relative;z-index:1}
+@media (min-width:700px){ .app{max-width:560px} }
+
+/* ---------------- top bar ---------------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 6px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo{width:26px;height:26px;flex:0 0 auto;filter:drop-shadow(0 2px 8px rgba(232,180,90,.35))}
+.brandtext{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.brandtext b{font-size:15.5px;letter-spacing:.2px}
+.brandtext span{font-size:10.5px;color:var(--dim2);letter-spacing:.6px}
+.topactions{display:flex;gap:6px}
+.iconbtn{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink);transition:.15s}
+.iconbtn svg{width:19px;height:19px}
+.iconbtn:active{transform:scale(.94);background:rgba(255,255,255,.1)}
+.iconbtn:disabled{opacity:.35}
+
+/* ---------------- stage ---------------- */
+.stage{flex:1;display:flex;flex-direction:column;min-height:0;padding:0 12px calc(6px + var(--safeb))}
+
+.tlbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 7px;min-height:26px}
+.tlid{display:flex;align-items:center;gap:7px;min-width:0}
+.tldot{width:9px;height:9px;border-radius:50%;background:var(--tl0);box-shadow:0 0 10px currentColor;flex:0 0 auto}
+#tlName{font-size:14px}
+.tlmeta{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlbades{display:flex;gap:5px;flex-wrap:nowrap}
+.badge{font-size:10.5px;padding:2.5px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim);white-space:nowrap;background:rgba(255,255,255,.03)}
+.badge.warn{color:#ffd9a1;border-color:rgba(232,180,90,.5);background:rgba(232,180,90,.12)}
+.badge.bad{color:#ffb3c4;border-color:rgba(240,119,155,.45);background:rgba(240,119,155,.12)}
+.badge.good{color:#b9f5e9;border-color:rgba(70,214,194,.45);background:rgba(70,214,194,.12)}
+
+/* ---------------- board ---------------- */
+.boardwrap{position:relative;flex:0 0 auto;display:grid;place-items:center;padding:6px 0 10px;
+  --sz:min(calc(100vw - 26px), calc(100dvh - 330px), 500px)}
+.board3d{width:var(--sz);height:calc(var(--sz) * 1.02);position:relative;border-radius:10px;overflow:hidden;
+  background:radial-gradient(80% 60% at 50% 40%, rgba(255,190,120,.10), transparent 70%)}
+.board3d canvas{display:block;width:100%!important;height:100%!important}
+.boardwrap::before{content:"";position:absolute;left:-6%;right:-6%;top:8%;bottom:0;border-radius:50%;
+  background:radial-gradient(60% 50% at 50% 45%, rgba(255,186,110,.20), transparent 70%);filter:blur(14px);pointer-events:none}
+.board{
+  width:var(--sz);height:var(--sz);
+  display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  border-radius:5px;position:relative;
+  box-shadow:0 0 0 9px #2b1b11, 0 0 0 10px rgba(255,196,128,.22), 0 30px 40px -26px rgba(0,0,0,.95);
+  touch-action:manipulation;
+}
+.board::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:5px;
+  background:radial-gradient(120% 90% at 50% -10%, rgba(255,224,180,.16), transparent 55%);
+  mix-blend-mode:screen}
+.board.small{--sz:min(calc(100vw - 96px), 300px);margin:10px auto 4px;transform:rotateX(38deg)}
+.sq{position:relative;display:grid;place-items:center;transform-style:preserve-3d}
+.sq.l{background:linear-gradient(158deg,#e8d4ae,#cdb488)}
+.sq.d{background:linear-gradient(158deg,#6d4b31,#49301f)}
+.sq .lbl{display:none}
+.sq.d .lbl{color:#f0e6d2;opacity:.45}
+.sq .lbl.f{bottom:1px;left:3px}
+.sq .lbl.r{top:0;right:3px}
+.sq.last::before{content:"";position:absolute;inset:0;background:rgba(255,196,120,.26)}
+.sq.sel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,205,130,.62),rgba(255,180,90,.28) 70%,transparent);box-shadow:inset 0 0 0 2px rgba(255,220,160,.85)}
+.sq.ghost{outline:2px dashed rgba(246,215,154,.85);outline-offset:-2px}
+.sq.chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,70,110,.55),transparent 70%);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.45}}
+.dot{position:absolute;width:24%;height:24%;border-radius:50%;background:rgba(255,214,150,.92);box-shadow:0 0 14px rgba(255,190,110,.85);pointer-events:none}
+.ring{position:absolute;inset:5%;border-radius:50%;border:3.5px solid rgba(255,206,140,.95);box-shadow:0 0 16px rgba(255,180,90,.7);pointer-events:none}
+.sq.movable{cursor:pointer}
+.pc{width:86%;height:86%;display:block;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+.pc use{stroke-linejoin:round;stroke-linecap:round}
+.pc-w{color:#241b12} .pc-w use{fill:#f5e8ce;stroke:#241b12;stroke-width:2.5}
+.pc-b{color:#cdbb9a} .pc-b use{fill:#1a120c;stroke:#c9a97a;stroke-width:2.5}
+.pc .sh-eye{fill:currentColor;stroke:none}
+.pc .sh-cross,.pc .sh-slit{fill:none;stroke:currentColor;stroke-width:2.6}
+.pc.ghostpc{opacity:.42;filter:none}
+.pc.dragging{position:absolute;z-index:5;pointer-events:none}
+
+.boardflash{position:absolute;inset:0;pointer-events:none;border-radius:12px;opacity:0}
+.boardflash.go{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:1;box-shadow:inset 0 0 0 2px rgba(246,215,154,.95), 0 0 60px rgba(232,180,90,.6)}100%{opacity:0}}
+
+/* ---------------- status ---------------- */
+.statusline{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 3px 6px;min-height:30px}
+.turnchip{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.turnchip i{width:11px;height:11px;border-radius:3px;background:#f7f2e4;box-shadow:0 0 0 1px #241b12 inset}
+.turnchip.b i{background:#151a29;box-shadow:0 0 0 1px #cdbb9a inset}
+.hint{font-size:11.5px;color:var(--dim2);text-align:left;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------------- timeline strip ---------------- */
+.strip{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:8px 2px 14px;scrollbar-width:none;flex:0 0 auto;align-items:flex-start;scroll-behavior:smooth;margin-top:auto;perspective:800px;perspective-origin:50% 0}
+.stripcap{display:flex;align-items:center;justify-content:space-between;padding:6px 3px 4px;font-size:11px;color:var(--dim2);margin-top:auto}
+.ticker{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none;flex:0 0 auto;min-height:26px}
+.ticker::-webkit-scrollbar{display:none}
+.tick{flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:4px 8px;white-space:nowrap}
+.tick i{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+.tick b{color:#dfe7ff;font-weight:700;font-variant-numeric:tabular-nums}
+.tick.fork{border-color:rgba(232,180,90,.45);background:rgba(232,180,90,.1)}
+.tick.fork b{color:#ffe0ab}
+.stripcap b{color:var(--dim);font-weight:600;font-size:11.5px}
+.strip::-webkit-scrollbar{display:none}
+.tlcard{flex:0 0 auto;width:86px;border-radius:9px;padding:6px 6px 5px;background:linear-gradient(180deg,rgba(64,42,26,.96),rgba(26,17,11,.96));border:1px solid rgba(255,190,120,.22);position:relative;transition:.18s;display:flex;flex-direction:column;gap:4px;transform:rotateX(15deg);transform-origin:50% 0;box-shadow:0 16px 26px -16px #000}
+.tlcard .mini{width:100%;aspect-ratio:1;position:relative;border-radius:7px;overflow:hidden;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);position:relative}
+.tlcard .mini i{display:block}
+.tlcard .mini i.l{background:#dcc7a0} .tlcard .mini i.d{background:#5c4029}
+.tlcard .mini .pc{position:absolute;width:12.5%;height:12.5%;filter:none}
+.tlcard .cap{display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:9px;color:#c8a883;line-height:1.1}
+.tlcard .cap b{font-size:9.5px;color:#f0dcc0;white-space:nowrap}
+.tlcard .forktag2{position:absolute;top:-6px;right:6px;font-size:8px;padding:1px 5px;border-radius:6px;background:#1b120c;border:1px solid currentColor}
+.tlcard .bar{position:absolute;top:0;left:8px;right:8px;height:2.5px;border-radius:2px;background:var(--tl0)}
+.tlcard.on{border-color:rgba(255,205,140,.8);background:linear-gradient(180deg,rgba(92,62,36,.98),rgba(40,26,16,.98));transform:rotateX(15deg) translateY(-3px) scale(1.02);box-shadow:0 18px 34px -14px rgba(255,170,80,.5)}
+.tlcard.frozen{opacity:.45;filter:grayscale(.5)}
+.tlcard .new{position:absolute;top:-3px;left:-3px;width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+.tlcard.pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ---------------- toolbar ---------------- */
+.toolbar{display:flex;gap:8px;padding:2px 0 2px;flex:0 0 auto;margin-top:auto}
+.tbtn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;border-radius:13px;background:rgba(255,255,255,.055);border:1px solid var(--line);font-size:12.5px;font-weight:600;transition:.15s;color:var(--ink)}
+.tbtn svg{width:17px;height:17px;flex:0 0 auto}
+.tbtn:active{transform:scale(.97)}
+.tbtn.primary{background:linear-gradient(180deg,rgba(232,180,90,.28),rgba(232,180,90,.16));border-color:rgba(232,180,90,.5);color:#ffe9c2}
+.tbtn:disabled{opacity:.4}
+.tbtn .cnt{font-size:10px;background:var(--gold);color:#241b12;border-radius:99px;padding:0 5px;min-width:15px;text-align:center;line-height:15px;font-weight:800}
+.tbtn.thinking{opacity:.75}
+.tbtn.thinking svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------------- sheets ---------------- */
+.scrim{position:fixed;inset:0;background:rgba(4,7,14,.66);backdrop-filter:blur(3px);z-index:40;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:linear-gradient(180deg,#231710,#120c08);
+  border-top:1px solid rgba(255,255,255,.12);border-radius:22px 22px 0 0;padding:8px 14px calc(18px + var(--safeb));
+  max-height:88dvh;overflow-y:auto;max-width:640px;margin:0 auto;animation:up .26s cubic-bezier(.2,.9,.3,1);
+  box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+@keyframes up{from{transform:translateY(100%)}}
+.sheetgrip{width:38px;height:4px;border-radius:9px;background:rgba(255,255,255,.18);margin:2px auto 10px}
+.sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheethead b{font-size:15.5px}
+.closebtn{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.06);color:var(--dim);font-size:13px}
+.sheetnote{font-size:12px;color:var(--dim);margin:0 0 10px}
+.sheethint{font-size:11.5px;color:var(--dim2);margin:8px 2px 0;text-align:center}
+
+.timechips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.timechips::-webkit-scrollbar{display:none}
+.tchip{flex:0 0 auto;padding:7px 13px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--dim)}
+.tchip.on{background:rgba(232,180,90,.2);border-color:rgba(232,180,90,.6);color:#ffe9c2}
+.tchip .n{font-size:10px;color:var(--gold);margin-inline-start:4px}
+
+.histlist{display:flex;flex-direction:column;gap:2px;max-height:56dvh;overflow-y:auto}
+.hrow{display:flex;align-items:center;gap:9px;padding:8px 6px;border-radius:9px;font-size:13px}
+.hrow:nth-child(odd){background:rgba(255,255,255,.03)}
+.hrow .n{color:var(--dim2);font-size:11px;width:22px;text-align:center;flex:0 0 auto}
+.hrow .d{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.hrow .s{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.hrow .tl{color:var(--dim2);font-size:11px;margin-inline-start:auto;white-space:nowrap}
+.hrow.fork{background:rgba(232,180,90,.1)}
+.hrow.fork .s{color:#ffe0ab}
+.hrow.now .s{color:#dfe7ff}
+.empty{color:var(--dim2);font-size:12.5px;text-align:center;padding:22px 0}
+
+.mapwrap{padding:6px 0 4px;overflow-x:auto}
+.maptree{display:block;margin:0 auto}
+.mnode{cursor:pointer}
+.mnode rect{transition:.15s}
+.mnode.on rect{stroke-width:2.5}
+
+.menublock{margin-bottom:6px}
+.menulabel{font-size:11.5px;color:var(--dim2);margin:12px 2px 6px}
+.segmented{display:flex;gap:6px;background:rgba(255,255,255,.04);padding:4px;border-radius:13px;border:1px solid var(--line)}
+.segmented button{flex:1;padding:9px 6px;border-radius:10px;font-size:12px;font-weight:600;color:var(--dim);transition:.15s}
+.segmented button.on{background:rgba(232,180,90,.24);color:#ffe9c2;box-shadow:0 0 0 1px rgba(232,180,90,.4) inset}
+.segmented.hide{display:none}
+.menulist{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.menulist button{text-align:right;padding:13px 14px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13.5px;font-weight:600}
+.free{text-align:center;font-size:11px;color:var(--dim2);margin:16px 0 0}
+
+.rules{font-size:13px;color:#d8e0f7;max-height:62dvh;overflow-y:auto;padding-inline-end:4px}
+.rules h3{font-size:13.5px;color:var(--gold2);margin:16px 0 6px}
+.rules h3:first-child{margin-top:2px}
+.rules p{margin:0 0 8px;color:#c3cde9;line-height:1.65}
+.rules ul{margin:0 0 8px;padding-inline-start:18px;color:#c3cde9}
+.rules li{margin-bottom:5px}
+.rules .k{color:#ffe0ab;font-weight:700}
+
+/* ---------------- overlays ---------------- */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--safeb));z-index:60;
+  background:rgba(34,22,14,.97);border:1px solid rgba(232,180,90,.5);color:#ffe9c2;
+  padding:9px 16px;border-radius:99px;font-size:12.5px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  animation:toastin .3s cubic-bezier(.2,1.3,.4,1)}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,12px)}}
+
+.overlay{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(4,7,14,.72);backdrop-filter:blur(4px);animation:fade .2s}
+.ovcard{background:linear-gradient(180deg,#2a1c12,#150e09);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:24px 20px;text-align:center;max-width:340px;width:100%;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.ovicon{font-size:34px;margin-bottom:4px}
+.ovcard h2{margin:0 0 8px;font-size:19px}
+.ovcard p{margin:0 0 18px;font-size:12.5px;color:var(--dim)}
+.ovbtns{display:flex;flex-direction:column;gap:8px}
+
+.coach{position:fixed;inset:0;z-index:65;display:grid;place-items:end center;padding:20px;background:rgba(4,7,14,.6)}
+.coachcard{background:linear-gradient(180deg,#2b1d13,#150e09);border:1px solid rgba(232,180,90,.35);border-radius:20px;padding:18px;max-width:380px;width:100%}
+.coachcard b{font-size:14.5px}
+.coachcard p{font-size:12.5px;color:#c3cde9;margin:6px 0 14px}
+
+@media (min-height:780px){ .tlcard{width:98px} }
+@media (max-height:680px){
+  .brandtext span{display:none}
+  .tlcard{width:64px}
+  .tbtn{padding:9px 6px;font-size:12px}
+}
+
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0e1a'/%3E%3Cpath d='M32 10l6 14 14 6-14 6-6 14-6-14-14-6 14-6z' fill='%23e8b45a'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- ============ our own piece set (drawn for this game, no external assets) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="sh-pawn">
+    <circle cx="50" cy="34" r="13.5"/>
+    <path d="M40 47h20l4 12c1.4 4.2-1.6 8-6 8H42c-4.4 0-7.4-3.8-6-8z"/>
+    <rect x="30" y="67" width="40" height="9" rx="4"/>
+    <rect x="25" y="76" width="50" height="9" rx="4.5"/>
+  </g>
+  <g id="sh-rook">
+    <path d="M30 22h8v8h7v-8h10v8h7v-8h8v20l-6 5v26H36V47l-6-5z"/>
+    <rect x="28" y="73" width="44" height="12" rx="4.5"/>
+  </g>
+  <g id="sh-knight">
+    <path d="M34 76 L34 57 C34 49 29 45 24 41 L14 35 C11 32 12 27 17 26 L36 20 L43 9 L50 19 C60 22 66 31 65 43 C64 55 62 64 64 76 Z"/>
+    <circle cx="29" cy="33" r="2.2" fill="currentColor" stroke="none"/>
+    <rect x="24" y="74" width="52" height="11" rx="4.5"/>
+  </g>
+  <g id="sh-bishop">
+    <circle cx="50" cy="22" r="6.5"/>
+    <path d="M50 28c11 6 17 15 17 23 0 6-4 10-9 11H42c-5-1-9-5-9-11 0-8 6-17 17-23z"/>
+    <path d="M50 34v13M44 40h12" fill="none" stroke="currentColor" stroke-width="2.6"/>
+    <rect x="36" y="62" width="28" height="9" rx="4"/>
+    <rect x="29" y="71" width="42" height="12" rx="5"/>
+  </g>
+  <g id="sh-queen">
+    <path d="M28 30l6 22h32l6-22-11 12-7-16-4 16-4-16-7 16z"/>
+    <circle cx="28" cy="27" r="5.5"/><circle cx="39" cy="22" r="5.5"/><circle cx="50" cy="18" r="6"/><circle cx="61" cy="22" r="5.5"/><circle cx="72" cy="27" r="5.5"/>
+    <path d="M34 52h32l3 15H31z"/>
+    <rect x="27" y="67" width="46" height="9" rx="4"/>
+    <rect x="23" y="76" width="54" height="9" rx="4.5"/>
+  </g>
+  <g id="sh-king">
+    <path d="M50 10v10M45 15h10" fill="none" stroke="currentColor" stroke-width="2.8"/>
+    <path d="M34 30c0-5 4-8 8-6 2-6 14-6 16 0 4-2 8 1 8 6l-5 24H39z"/>
+    <path d="M36 54h28l3 14H33z"/>
+    <rect x="28" y="68" width="44" height="8" rx="4"/>
+    <rect x="23" y="76" width="54" height="9" rx="4.5"/>
+  </g>
+</defs></svg>
+
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 6l7 17 17 7-17 7-7 17-7-17-17-7 17-7z" fill="url(#lg)"/>
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f6d79a"/><stop offset="1" stop-color="#e8b45a"/>
+        </linearGradient></defs>
+      </svg>
+      <div class="brandtext">
+        <b>شطرنج الأزمنة</b>
+        <span>أكوان · زمن · شطرنج</span>
+      </div>
+    </div>
+    <div class="topactions">
+      <button class="iconbtn" id="btnUndo" title="تراجع" aria-label="تراجع">
+        <svg viewBox="0 0 24 24"><path d="M9 7H5V3M5 7a8 8 0 1 1-1.6 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="iconbtn" id="btnMenu" title="القائمة" aria-label="القائمة">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <div class="tlbar">
+      <div class="tlid">
+        <span class="tldot" id="tlDot"></span>
+        <b id="tlName">الخط ١</b>
+        <span class="tlmeta" id="tlMeta">ز٠ · الأبيض يلعب</span>
+      </div>
+      <div class="tlbades" id="tlBadges"></div>
+    </div>
+
+    <div class="boardwrap">
+      <div class="board3d" id="board3d"></div>
+      <div class="board" id="board" dir="ltr" hidden></div>
+      <div class="boardflash" id="flash"></div>
+    </div>
+
+    <div class="statusline" id="statusLine">
+      <span class="turnchip" id="turnChip"><i></i><span>دور الأبيض</span></span>
+      <span class="hint" id="hint">اختار قطعة</span>
+    </div>
+
+    <div class="stripcap">
+      <b>الخطوط الزمنية</b>
+      <span id="stripHint">اسحب لتشوف كل الأكوان</span>
+    </div>
+    <div class="strip" id="strip" aria-label="الخطوط الزمنية"></div>
+    <div class="ticker" id="ticker"></div>
+
+    <div class="toolbar">
+      <button class="tbtn primary" id="btnTime" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-9 9M12 3v4M12 3H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>عبر الزمن</span><b class="cnt" id="timeCount" hidden>0</b>
+      </button>
+      <button class="tbtn" id="btnHistory">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>السجل</span>
+      </button>
+      <button class="tbtn" id="btnMap">
+        <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8.5l3 6M16 8.5l-3 6M8.5 7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span>الخريطة</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- ================= sheets ================= -->
+  <div class="scrim" id="scrim" hidden></div>
+
+  <section class="sheet" id="timeSheet" hidden aria-label="السفر عبر الزمن">
+    <div class="sheetgrip"></div>
+    <div class="sheethead">
+      <b id="timeTitle">السفر عبر الزمن</b>
+      <button class="closebtn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="sheetnote" id="timeNote"></p>
+    <div class="timechips" id="timeChips"></div>
+    <div class="board small" id="jumpBoard" dir="ltr"></div>
+    <p class="sheethint">دي الرقعة زي ما كانت في اللحظة دي. القطعة بتوصل لخانتها الحالية، وبعدين تلعب من هنا.</p>
+  </section>
+
+  <section class="sheet" id="historySheet" hidden aria-label="سجل النقلات">
+    <div class="sheetgrip"></div>
+    <div class="sheethead">
+      <b>سجل النقلات</b>
+      <button class="closebtn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div class="histlist" id="histList"></div>
+  </section>
+
+  <section class="sheet" id="mapSheet" hidden aria-label="خريطة الأزمنة">
+    <div class="sheetgrip"></div>
+    <div class="sheethead">
+      <b>خريطة الأزمنة</b>
+      <button class="closebtn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="sheetnote">كل خط زمني بيبدأ من لحظة في خط تاني. دوس على أي خط تلعب فيه.</p>
+    <div class="mapwrap" id="mapWrap"></div>
+  </section>
+
+  <section class="sheet" id="menuSheet" hidden aria-label="القائمة">
+    <div class="sheetgrip"></div>
+    <div class="sheethead">
+      <b>اللعبة</b>
+      <button class="closebtn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div class="menublock">
+      <div class="menulabel">الوضع</div>
+      <div class="segmented" id="modeSeg">
+        <button data-mode="ai" class="on">ضد الكمبيوتر</button>
+        <button data-mode="human">لاعبان على نفس الموبايل</button>
+      </div>
+      <div class="menulabel" id="lvlLabel">مستوى الكمبيوتر</div>
+      <div class="segmented" id="lvlSeg">
+        <button data-lvl="easy">مبتدئ</button>
+        <button data-lvl="medium" class="on">متوسط</button>
+        <button data-lvl="hard">محترف</button>
+      </div>
+      <div class="menulabel">الصوت</div>
+      <div class="segmented" id="soundSeg">
+        <button data-sound="on" class="on">مفتوح</button>
+        <button data-sound="off">مقفول</button>
+      </div>
+    </div>
+    <div class="menulist">
+      <button id="btnRules">قواعد اللعبة</button>
+      <button id="btnNew">لعبة جديدة</button>
+    </div>
+    <p class="free">مجاني بالكامل · بدون إعلانات · بدون مشتريات</p>
+  </section>
+
+  <section class="sheet" id="rulesSheet" hidden aria-label="قواعد اللعبة">
+    <div class="sheetgrip"></div>
+    <div class="sheethead">
+      <b>قواعد شطرنج الأزمنة</b>
+      <button class="closebtn" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div class="rules" id="rulesBody"></div>
+  </section>
+
+  <!-- ================= overlays ================= -->
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="ovcard">
+      <div class="ovicon" id="ovIcon">♛</div>
+      <h2 id="ovTitle">كش مات</h2>
+      <p id="ovText"></p>
+      <div class="ovbtns">
+        <button class="tbtn primary" id="ovNew">لعبة جديدة</button>
+        <button class="tbtn" id="ovUndo">تراجع</button>
+        <button class="tbtn" id="ovClose">شوف الرقعة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="coach" id="coach" hidden>
+    <div class="coachcard">
+      <b>دي مش شطرنج عادي</b>
+      <p>اختار قطعة، ولو عندها نقلة <b>عبر الزمن</b> هيظهرلك زرها. سافر للحظة قديمة وافتح خط زمني جديد.</p>
+      <button class="tbtn primary" id="coachOk">فهمت</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+
+const __mods = {};
+const __THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+// ---- pieces3d ----
+__mods.pieces3d = (() => {
+
+// Procedural 3D chess piece geometry, extracted verbatim from the original three.js build
+// (chess-world-file/src/match-runtime.js, which is the same code as proto-chess-duel/mp.html).
+// Every piece is built from lathed profile curves, so there are no .glb/.gltf model files.
+// Output is interleaved vertex data: 6 floats per vertex = position xyz + normal xyz.
+// Use toBufferGeometry() to turn each entry into a THREE.BufferGeometry.
+
+// small vector helpers the piece builders depend on (defined in the original bundle)
+const Lt = (t) => { const n = Math.hypot(...t) || 1; return [t[0] / n, t[1] / n, t[2] / n]; };
+const Pt = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+
+function F(t,n=20){let e=t.length,o=[],s=[];for(let c=0;c<e-1;c++){let i=t[c+1][0]-t[c][0],a=t[c+1][1]-t[c][1],u=Math.hypot(i,a)||1;s.push([a/u,-i/u])}let r=(c,i)=>{let a=i===0?c-1:c+1,u=s[c];if(a<0||a>=s.length)return u;let f=s[a];if(u[0]*f[0]+u[1]*f[1]<.8)return u;let p=u[0]+f[0],h=u[1]+f[1],l=Math.hypot(p,h)||1;return[p/l,h/l]};for(let c=0;c<n;c++){let i=c/n*Math.PI*2,a=(c+1)/n*Math.PI*2;for(let u=0;u<e-1;u++){let f=(p,h,l)=>{let[b,M]=t[p],[d,x]=r(u,h);o.push(b*Math.cos(l),M,b*Math.sin(l),d*Math.cos(l),x,d*Math.sin(l))};f(u,0,i),f(u+1,1,i),f(u+1,1,a),f(u,0,i),f(u+1,1,a),f(u,0,a)}}return o}function ut(t,n,e,o,s,r){let c=[],i=o/2,a=s/2,u=r/2,f=[[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,-1]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[0,0,-1],[1,0,0]],[[0,0,1],[0,1,0],[-1,0,0]],[[0,0,-1],[0,1,0],[1,0,0]]];for(let[p,h,l]of f){let b=(d,x)=>[t+(p[0]+h[0]*d+l[0]*x)*i,n+(p[1]+h[1]*d+l[1]*x)*a,e+(p[2]+h[2]*d+l[2]*x)*u],M=[b(-1,-1),b(1,-1),b(1,1),b(-1,1)];for(let d of[0,1,2,0,2,3])c.push(...M[d],...p)}return c}function Vt(t,n){let e=[],o=t.length,s=n/2,r=0,c=0,i=0;for(let u=0;u<o;u++){let[f,p]=t[u],[h,l]=t[(u+1)%o];r+=f*l-h*p,c+=f/o,i+=p/o}let a=r>0?1:-1;for(let u of[1,-1])for(let f=0;f<o;f++){let[p,h]=t[f],[l,b]=t[(f+1)%o];e.push(u*s,i,-c,u,0,0,u*s,h,-p,u,0,0,u*s,b,-l,u,0,0)}for(let u=0;u<o;u++){let[f,p]=t[u],[h,l]=t[(u+1)%o],b=h-f,M=l-p,d=Math.hypot(b,M)||1,x=-b/d*a,y=-(M/d*a);for(let[R,E,ot]of[[1,p,f],[1,l,h],[-1,l,h],[1,p,f],[-1,l,h],[-1,p,f]])e.push(R*s,E,-ot,0,x,y)}return e}function zt(t=28){let n=[];for(let e=0;e<t;e++){let o=e/t*Math.PI*2,s=(e+1)/t*Math.PI*2;n.push(0,0,0,0,1,0,Math.cos(s),0,Math.sin(s),0,1,0,Math.cos(o),0,Math.sin(o),0,1,0)}return n}function qt(t,n=32){let e=[];for(let o=0;o<n;o++){let s=o/n*Math.PI*2,r=(o+1)/n*Math.PI*2,c=[Math.cos(s),0,Math.sin(s)],i=[Math.cos(r),0,Math.sin(r)],a=[c[0]*t,0,c[2]*t],u=[i[0]*t,0,i[2]*t];for(let f of[c,i,u,c,u,a])e.push(...f,0,1,0)}return e}var Dt=(t,n,e,o,s=8)=>Array.from({length:s+1},(r,c)=>{let i=e+(o-e)*c/s;return[n*Math.sin(i),t+n*Math.cos(i)]}),it=(t,n)=>Dt(t,n,Math.PI,0,10),_={p:[[0,0],[.31,0],[.31,.05],[.24,.1],[.14,.26],[.1,.36],[.2,.38],[.2,.43],[.09,.46],[.001,.46]],r:[[0,0],[.34,0],[.34,.07],[.26,.12],[.2,.2],[.17,.5],[.17,.58],[.27,.62],[.27,.82],[.2,.82],[.2,.74],[.001,.74]],b:[[0,0],[.33,0],[.33,.06],[.25,.12],[.14,.3],[.1,.5],[.2,.54],[.2,.6],[.12,.64],[.2,.74],[.2,.86],[.14,.98],[.06,1.06],[.001,1.08]],q:[[0,0],[.36,0],[.36,.07],[.27,.13],[.15,.35],[.11,.65],[.22,.72],[.22,.8],[.3,1],[.18,.98],[.001,.98]],k:[[0,0],[.37,0],[.37,.07],[.28,.13],[.16,.35],[.12,.7],[.24,.77],[.24,.85],[.3,1],[.001,1]],n:[[0,0],[.34,0],[.34,.07],[.25,.13],[.22,.2],[.001,.2]]},Nt=[[-.24,.18],[-.27,.4],[-.22,.62],[-.15,.84],[-.1,1.02],[-.02,.92],[.05,.96],[.14,.82],[.34,.64],[.38,.54],[.3,.48],[.14,.52],[.07,.4],[.12,.3],[.24,.18]];const G_cr=(P,seg)=>{const n=P.length,o=[];for(let i=0;i<n-1;i++){const p0=P[Math.max(i-1,0)],p1=P[i],p2=P[i+1],p3=P[Math.min(i+2,n-1)];for(let s=0;s<seg;s++){const t=s/seg,t2=t*t,t3=t2*t;o.push(p1.map((_,k)=>.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3)))}}o.push(P[n-1].slice());return o};
+const G_lathe=(runs,n=26)=>{let o=[];for(const r of runs){const d=r.length>2?G_cr(r,7):r;o=o.concat(F(d,n))}return o};
+const G_sph=(r,cy,n=24)=>{const p=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI;p.push([Math.max(r*Math.sin(a),.0005),cy-r*Math.cos(a)])}return F(p,20)};
+const G_tr=(a,o={})=>{const s=o.s||[1,1,1],t=o.t||[0,0,0],rx=o.rx||0,rz=o.rz||0,ry=o.ry||0,r=[];const rot=(x,y,z)=>{let c=Math.cos(rx),d=Math.sin(rx);[y,z]=[y*c-z*d,y*d+z*c];c=Math.cos(rz);d=Math.sin(rz);[x,y]=[x*c-y*d,x*d+y*c];c=Math.cos(ry);d=Math.sin(ry);[x,z]=[x*c+z*d,-x*d+z*c];return[x,y,z]};for(let i=0;i<a.length;i+=6){const p=rot(a[i]*s[0],a[i+1]*s[1],a[i+2]*s[2]),n=rot(a[i+3]/s[0],a[i+4]/s[1],a[i+5]/s[2]),l=Math.hypot(...n)||1;r.push(p[0]+t[0],p[1]+t[1],p[2]+t[2],n[0]/l,n[1]/l,n[2]/l)}return r};
+const G_ring=(f,n)=>{let o=[];for(let i=0;i<n;i++)o=o.concat(f(i/n*Math.PI*2));return o};
+function G_loft(path,seg,ex){const D=G_cr(path,seg),m=D.length,nv=28,P=[];for(let i=0;i<m;i++){const a=D[Math.max(i-1,0)],b=D[Math.min(i+1,m-1)];let tf=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tf,ty)||1;tf/=l;ty/=l;const nf=-ty,ny=tf,[f,y,w,h]=D[i],row=[];for(let j=0;j<nv;j++){const th=j/nv*Math.PI*2,u=Math.cos(th)*w,v=Math.sin(th)*h;row.push([u,y+ny*v,-(f+nf*v),f,y,nf,ny])}P.push(row)}const o=[];const N=[];for(let i=0;i<m;i++){N.push([]);for(let j=0;j<nv;j++){const a=P[Math.max(i-1,0)][j],b=P[Math.min(i+1,m-1)][j],c=P[i][(j+nv-1)%nv],d=P[i][(j+1)%nv],e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],g=[d[0]-c[0],d[1]-c[1],d[2]-c[2]];let n=Pt(e,g);const q=P[i][j],cx=[q[0],q[1]-D[i][1],q[2]+D[i][0]];const L2=Math.hypot(...n)||1;n=n.map(v=>v/L2);if(n[0]*cx[0]+n[1]*cx[1]+n[2]*cx[2]<0)n=n.map(v=>-v);N[i].push(n)}}for(let i=0;i<m-1;i++)for(let j=0;j<nv;j++){const j2=(j+1)%nv,q=[[i,j],[i+1,j],[i+1,j2],[i,j],[i+1,j2],[i,j2]];for(const[a,b]of q)o.push(P[a][b][0],P[a][b][1],P[a][b][2],...N[a][b])}return{arr:o,D}}
+const G_pill=(r,h)=>{const p=[];for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;p.push([Math.max(r*Math.sin(a),.0005),r-r*Math.cos(a)])}for(let i=0;i<=8;i++){const a=(8-i)/8*Math.PI/2;p.push([Math.max(r*Math.sin(a),.0005),h-r+r*Math.cos(a)])}return F(p,20)};
+const G_foot=(r,h)=>[[[.001,0],[r,0]],[[r,0],[r,.05],[r*.88,.1],[r*.74,h]]];
+function G_build(p){const mk=(a,t)=>({m:p(a),t:t===undefined?1:t}),W={};
+const flat=a=>a;
+W.p=[mk(G_lathe([...G_foot(.34,.13),[[.25,.13],[.15,.22],[.1,.36],[.1,.42]],[[.1,.42],[.2,.43],[.22,.465],[.19,.5],[.09,.51]]])),mk(G_sph(.18,.66))];
+{let M=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;M=M.concat(G_tr(ut(0,0,0,.1,.17,.15),{t:[Math.cos(a)*.255,.88,Math.sin(a)*.255],ry:-a}))}
+W.r=[mk(G_lathe([...G_foot(.38,.15),[[.28,.15],[.2,.26],[.17,.48],[.18,.68]],[[.18,.68],[.29,.72],[.31,.78],[.31,.82]],[[.31,.82],[.31,.86],[.21,.86]],[[.21,.86],[.21,.8],[.001,.8]]])),mk(M)];
+}
+W.b=[mk(G_lathe([...G_foot(.37,.15),[[.28,.15],[.18,.27],[.12,.5],[.11,.62]],[[.11,.62],[.22,.65],[.225,.69],[.12,.73]],[[.12,.73],[.2,.82],[.23,.98],[.19,1.14],[.1,1.26],[.001,1.3]]])),mk(G_sph(.07,1.33)),mk(G_tr(ut(0,0,0,.028,.3,.5),{t:[0,1.04,0],rz:-.65}),.2)];
+const crownBase=y=>[...G_foot(.39,.16),[[.29,.16],[.19,.3],[.13,.62],[.12,.86]],[[.12,.86],[.24,.9],[.25,.95],[.14,1.01]]];
+{let C=[];for(let i=0;i<9;i++){const a=i/9*Math.PI*2;C=C.concat(G_tr(G_lathe([[[.05,0],[.03,.1],[.001,.18]]],14),{t:[Math.cos(a)*.255,1.43,Math.sin(a)*.255]}),G_tr(G_sph(.042,0,12),{t:[Math.cos(a)*.255,1.63,Math.sin(a)*.255]}))}
+W.q=[mk(G_lathe([...crownBase(),[[.14,1.01],[.16,1.12],[.25,1.28],[.3,1.38]],[[.3,1.38],[.31,1.44],[.26,1.45]],[[.26,1.45],[.2,1.43],[.001,1.4]]])),mk(C),mk(G_sph(.075,1.5))]}
+W.k=[mk(G_lathe([...crownBase(),[[.14,1.01],[.17,1.12],[.25,1.26],[.28,1.38]],[[.28,1.38],[.29,1.44],[.24,1.47],[.001,1.47]]])),mk(G_tr(G_pill(.055,.34),{t:[0,1.47,0]})),mk(G_tr(G_pill(.05,.26),{rz:Math.PI/2,t:[.13,1.76,0]})),mk(G_sph(.06,1.5,12),1)];
+{const base=G_lathe([...G_foot(.38,.16),[[.28,.16],[.26,.24],[.24,.3],[.001,.32]]]);
+const hp=[[-.12,.2,.24,.26],[-.16,.42,.2,.25],[-.1,.66,.16,.19],[.03,.86,.16,.19],[.17,.99,.17,.2],[.32,.94,.16,.19],[.45,.8,.14,.15],[.54,.68,.115,.12],[.58,.62,.08,.075],[.585,.6,.001,.001]];
+const L=G_loft(hp,9),D=L.D;
+const find=(f)=>{let b=0,e=1e9;D.forEach((d,i)=>{const q=Math.abs(d[0]-f);if(q<e){e=q;b=i}});return D[b]};
+// mane along back of neck
+const mp=[];D.forEach((d,i)=>{if(i<4||i>=D.length-1)return;const a=D[i-1],b=D[Math.min(i+1,D.length-1)];let tf=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tf,ty);tf/=l;ty/=l;if(d[1]>.35&&d[1]<1.0&&d[0]<.28){mp.push([d[0]-ty*(d[3]*1.0)-0.0,d[1]+tf*(d[3]*1.0),.05,.05])}});
+const mane=mp.length>3?G_loft(mp.filter((_,i)=>i%2==0||i==mp.length-1),4).arr:[];
+const ear=x=>G_tr(G_lathe([[[.06,0],[.04,.1],[.001,.21]]],14),{t:[x,1.05,-.14],rx:-.35,rz:x>0?-.18:.18});
+const eye=x=>G_tr(G_sph(.032,0,10),{t:[x,.93,-.33]});
+const nos=x=>G_tr(G_sph(.02,0,8),{t:[x,.65,-.51]});
+W.n=[mk(base),mk(L.arr),mk(mane,.5),mk(ear(.075)),mk(ear(-.075)),mk(eye(.15),[.03,.02,.02]),mk(eye(-.15),[.03,.02,.02])];}
+return W}
+
+function buildPieces(makeBuffer) {
+  const make = makeBuffer || ((d) => ({ arr: new Float32Array(d), n: d.length / 6 }));
+  const P = G_build(make);
+  const out = {};
+  for (const key of Object.keys(P)) {
+    const list = Array.isArray(P[key]) ? P[key] : [P[key]];
+    out[key] = list.map(({ m, t }) => ({ data: m.arr, count: m.n, tint: t === undefined ? 1 : t }));
+  }
+  return out;
+}
+
+function toBufferGeometry(THREE, entry) {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(entry.count * 3);
+  const nor = new Float32Array(entry.count * 3);
+  for (let i = 0; i < entry.count; i++) {
+    pos[i * 3] = entry.data[i * 6];
+    pos[i * 3 + 1] = entry.data[i * 6 + 1];
+    pos[i * 3 + 2] = entry.data[i * 6 + 2];
+    nor[i * 3] = entry.data[i * 6 + 3];
+    nor[i * 3 + 1] = entry.data[i * 6 + 4];
+    nor[i * 3 + 2] = entry.data[i * 6 + 5];
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
+// A full set of piece geometries keyed by FEN letter: p r n b q k
+function buildPieceGeometries(THREE) {
+  const built = buildPieces();
+  const out = {};
+  for (const [key, list] of Object.entries(built)) {
+    out[key] = list.map((e) => toBufferGeometry(THREE, e));
+  }
+  return out;
+}
+
+return { buildPieces, toBufferGeometry, buildPieceGeometries };
+})();
+
+// ---- knight3d ----
+__mods.knight3d = (() => {
+
+// knight3d.js — a real volumetric Staunton knight: a lofted horse head and neck
+// (elliptical cross-sections swept along a spine), ears, mane, eyes and a turned base.
+function buildKnightGeometries(THREE) {
+  const out = [];
+
+  // spine: [x, y, halfWidth (z), halfDepth (in the XY plane, perpendicular to the spine)]
+  const spine = [
+    [0.00, 0.02, 0.355, 0.30], // base
+    [0.00, 0.11, 0.325, 0.235],
+    [0.01, 0.19, 0.245, 0.185], // collar
+    [0.04, 0.33, 0.200, 0.175],
+    [0.08, 0.49, 0.185, 0.170],
+    [0.10, 0.63, 0.175, 0.165],
+    [0.09, 0.75, 0.165, 0.160], // throat
+    [0.03, 0.85, 0.155, 0.155],
+    [-0.06, 0.92, 0.150, 0.150], // jaw
+    [-0.17, 0.97, 0.130, 0.135], // cheek
+    [-0.27, 0.99, 0.105, 0.110], // muzzle
+    [-0.35, 0.97, 0.080, 0.085],
+    [-0.39, 0.93, 0.050, 0.055], // nose
+  ];
+  const RING = 18;
+  const rings = [];
+  for (let i = 0; i < spine.length; i++) {
+    const [x, y, w, d] = spine[i];
+    const a = spine[Math.max(i - 1, 0)];
+    const b = spine[Math.min(i + 1, spine.length - 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1];
+    const L = Math.hypot(tx, ty) || 1;
+    tx /= L; ty /= L;
+    const nx = -ty, ny = tx; // in-plane normal
+    const ring = [];
+    for (let j = 0; j < RING; j++) {
+      const th = (j / RING) * Math.PI * 2;
+      const c = Math.cos(th) * d;
+      const s = Math.sin(th) * w;
+      ring.push([x + nx * c, y + ny * c, s]);
+    }
+    rings.push(ring);
+  }
+  const pos = [];
+  const push = (p) => pos.push(p[0], p[1], p[2]);
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let j = 0; j < RING; j++) {
+      const j2 = (j + 1) % RING;
+      const a = rings[i][j], b = rings[i][j2], c = rings[i + 1][j2], d = rings[i + 1][j];
+      push(a); push(b); push(c);
+      push(a); push(c); push(d);
+    }
+  }
+  // caps
+  for (const [ring, flip] of [[rings[0], true], [rings[rings.length - 1], false]]) {
+    for (let j = 1; j < RING - 1; j++) {
+      if (flip) { push(ring[0]); push(ring[j + 1]); push(ring[j]); }
+      else { push(ring[0]); push(ring[j]); push(ring[j + 1]); }
+    }
+  }
+  const head = new THREE.BufferGeometry();
+  head.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  head.computeVertexNormals();
+  out.push(head);
+
+  // ears: two tapered cones standing up behind the brow
+  for (const sz of [-1, 1]) {
+    const ear = new THREE.ConeGeometry(0.042, 0.17, 8);
+    ear.rotateX(0.22 * sz);
+    ear.rotateZ(-0.26);
+    ear.translate(-0.055, 1.045, 0.075 * sz);
+    out.push(ear);
+  }
+
+  // mane: a raised ridge down the back of the neck
+  for (let i = 3; i <= 7; i++) {
+    const [x, y] = spine[i];
+    const tuft = new THREE.SphereGeometry(0.062 - i * 0.003, 8, 6);
+    tuft.scale(1.15, 0.62, 0.55);
+    tuft.translate(x + 0.135, y + 0.015, 0);
+    out.push(tuft);
+  }
+
+  // eyes
+  for (const sz of [-1, 1]) {
+    const eye = new THREE.SphereGeometry(0.028, 8, 6);
+    eye.translate(-0.155, 0.935, 0.128 * sz);
+    out.push(eye);
+  }
+
+  // turned base under the head
+  const base = new THREE.CylinderGeometry(0.355, 0.375, 0.10, 26);
+  base.translate(0, 0.05, 0);
+  out.push(base);
+
+  // a little more height, the way a Staunton knight stands as tall as the bishop
+  for (const g of out) {
+    g.scale(1, 1.1, 1);
+    g.computeVertexNormals();
+  }
+  return out;
+}
+
+return { buildKnightGeometries };
+})();
+
+// ---- engine ----
+__mods.engine = (() => {
+
+// Dependency-free chess engine.
+// Board is 64 chars: '' empty, uppercase = white, lowercase = black.
+// Squares: index 0 = a8 ... 63 = h1. Rank index = i >> 3 (0 = rank 8), file = i & 7.
+const START = 'rnbqkbnr' + 'pppppppp' + '.'.repeat(32) + 'PPPPPPPP' + 'RNBQKBNR';
+const FILES = 'abcdefgh';
+const colorOf = (p) => (!p ? '' : p === p.toUpperCase() ? 'w' : 'b');
+const sqName = (i) => FILES[i & 7] + (8 - (i >> 3));
+const nameSq = (s) => (8 - Number(s[1])) * 8 + FILES.indexOf(s[0]);
+const key = (s) => s.b.join('') + s.turn + (s.c.K?'K':'') + (s.c.Q?'Q':'') + (s.c.k?'k':'') + (s.c.q?'q':'') + s.ep;
+
+function initial() {
+  return {
+    b: START.split('').map(c => (c === '.' ? '' : c)),
+    turn: 'w',
+    c: { K: true, Q: true, k: true, q: true },
+    ep: -1,
+    half: 0,
+    full: 1,
+  };
+}
+
+const KNIGHT = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]];
+const ORTHO = [[1,0],[-1,0],[0,1],[0,-1]];
+const ALL8 = [...ORTHO, ...DIAG];
+
+// Is square `sq` attacked by any piece of color `by`?
+function isAttacked(b, sq, by) {
+  const r = sq >> 3, f = sq & 7;
+  const pawn = by === 'w' ? 'P' : 'p';
+  const pawnRow = by === 'w' ? r + 1 : r - 1; // white pawns sit below and attack upward
+  if (pawnRow >= 0 && pawnRow < 8) {
+    for (const df of [-1, 1]) {
+      const ff = f + df;
+      if (ff >= 0 && ff < 8 && b[pawnRow * 8 + ff] === pawn) return true;
+    }
+  }
+  const knight = by === 'w' ? 'N' : 'n';
+  for (const [dr, df] of KNIGHT) {
+    const rr = r + dr, ff = f + df;
+    if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === knight) return true;
+  }
+  const king = by === 'w' ? 'K' : 'k';
+  for (const [dr, df] of ALL8) {
+    const rr = r + dr, ff = f + df;
+    if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === king) return true;
+  }
+  const bishop = by === 'w' ? 'B' : 'b', rook = by === 'w' ? 'R' : 'r', queen = by === 'w' ? 'Q' : 'q';
+  for (const [dirs, pieces] of [[DIAG, [bishop, queen]], [ORTHO, [rook, queen]]]) {
+    for (const [dr, df] of dirs) {
+      let rr = r + dr, ff = f + df;
+      while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+        const p = b[rr * 8 + ff];
+        if (p) {
+          if (pieces.includes(p)) return true;
+          break;
+        }
+        rr += dr; ff += df;
+      }
+    }
+  }
+  return false;
+}
+
+function kingSquare(b, color) {
+  const k = color === 'w' ? 'K' : 'k';
+  return b.indexOf(k);
+}
+
+function inCheck(s, color = s.turn) {
+  return isAttacked(s.b, kingSquare(s.b, color), color === 'w' ? 'b' : 'w');
+}
+
+// All pseudo-legal moves, then filtered by legality when legal !== false.
+function moves(s, { legal = true } = {}) {
+  const out = [];
+  const me = s.turn, them = me === 'w' ? 'b' : 'w';
+  const push = (from, to, promo, cap) => out.push({ from, to, promo, cap: !!cap });
+  for (let i = 0; i < 64; i++) {
+    const p = s.b[i];
+    if (!p || colorOf(p) !== me) continue;
+    const t = p.toLowerCase(), r = i >> 3, f = i & 7;
+    if (t === 'p') {
+      const dir = me === 'w' ? -1 : 1;
+      const startRow = me === 'w' ? 6 : 1;
+      const lastRow = me === 'w' ? 0 : 7;
+      const r1 = r + dir;
+      if (r1 >= 0 && r1 < 8 && !s.b[r1 * 8 + f]) {
+        const one = r1 * 8 + f;
+        if (r1 === lastRow) for (const pr of 'qrbn') push(i, one, pr);
+        else push(i, one);
+        const r2 = r + 2 * dir;
+        if (r === startRow && !s.b[r2 * 8 + f]) push(i, r2 * 8 + f);
+      }
+      for (const df of [-1, 1]) {
+        const ff = f + df;
+        if (ff < 0 || ff > 7 || r1 < 0 || r1 > 7) continue;
+        const to = r1 * 8 + ff;
+        if (s.b[to] && colorOf(s.b[to]) === them) {
+          if (r1 === lastRow) for (const pr of 'qrbn') push(i, to, pr, true);
+          else push(i, to, undefined, true);
+        } else if (to === s.ep && !s.b[to]) {
+          push(i, to, undefined, true);
+        }
+      }
+    } else if (t === 'n' || t === 'k') {
+      const deltas = t === 'n' ? KNIGHT : ALL8;
+      for (const [dr, df] of deltas) {
+        const rr = r + dr, ff = f + df;
+        if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+        const to = rr * 8 + ff;
+        if (colorOf(s.b[to]) === me) continue;
+        push(i, to, undefined, !!s.b[to]);
+      }
+      if (t === 'k') {
+        const homeRow = me === 'w' ? 7 : 0;
+        const kRight = me === 'w' ? s.c.K : s.c.k;
+        const qRight = me === 'w' ? s.c.Q : s.c.q;
+        const rook = me === 'w' ? 'R' : 'r';
+        const home = homeRow * 8;
+        if (kRight && i === home + 4 && !s.b[home + 5] && !s.b[home + 6] && s.b[home + 7] === rook &&
+            !isAttacked(s.b, home + 4, them) && !isAttacked(s.b, home + 5, them) && !isAttacked(s.b, home + 6, them)) {
+          push(i, home + 6);
+        }
+        if (qRight && i === home + 4 && !s.b[home + 3] && !s.b[home + 2] && !s.b[home + 1] && s.b[home] === rook &&
+            !isAttacked(s.b, home + 4, them) && !isAttacked(s.b, home + 3, them) && !isAttacked(s.b, home + 2, them)) {
+          push(i, home + 2);
+        }
+      }
+    } else {
+      const dirs = t === 'r' ? ORTHO : t === 'b' ? DIAG : ALL8;
+      for (const [dr, df] of dirs) {
+        let rr = r + dr, ff = f + df;
+        while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+          const to = rr * 8 + ff;
+          if (s.b[to]) {
+            if (colorOf(s.b[to]) !== me) push(i, to, undefined, true);
+            break;
+          }
+          push(i, to);
+          rr += dr; ff += df;
+        }
+      }
+    }
+  }
+  if (legal === false) return out;
+  return out.filter(m => !inCheck(apply(s, m), me));
+}
+
+function apply(s, m) {
+  const b = s.b.slice();
+  const p = b[m.from];
+  const t = p.toLowerCase();
+  const c = { ...s.c };
+  let half = s.half + 1;
+  let ep = -1;
+  if (t === 'p' || b[m.to]) half = 0;
+  if (t === 'p' && m.to === s.ep && !b[m.to]) b[m.to + (s.turn === 'w' ? 8 : -8)] = '';
+  b[m.to] = m.promo ? (s.turn === 'w' ? m.promo.toUpperCase() : m.promo) : p;
+  b[m.from] = '';
+  if (t === 'p' && Math.abs(m.to - m.from) === 16) ep = (m.to + m.from) / 2;
+  if (t === 'k') {
+    if (m.to - m.from === 2) { b[m.to - 1] = b[m.to + 1]; b[m.to + 1] = ''; }
+    if (m.from - m.to === 2) { b[m.to + 1] = b[m.to - 2]; b[m.to - 2] = ''; }
+    if (s.turn === 'w') { c.K = false; c.Q = false; } else { c.k = false; c.q = false; }
+  }
+  for (const sq of [m.from, m.to]) {
+    if (sq === 63) c.K = false;
+    if (sq === 56) c.Q = false;
+    if (sq === 7) c.k = false;
+    if (sq === 0) c.q = false;
+  }
+  return { b, turn: s.turn === 'w' ? 'b' : 'w', c, ep, half, full: s.turn === 'b' ? s.full + 1 : s.full };
+}
+
+function legalMoves(s) {
+  return moves(s, { legal: true });
+}
+
+// status: ok | check | mate | stalemate | fifty | material | repetition
+function status(s, history = []) {
+  const legal = legalMoves(s);
+  const chk = inCheck(s);
+  if (!legal.length) return chk ? 'mate' : 'stalemate';
+  if (s.half >= 100) return 'fifty';
+  const pieces = s.b.filter(x => x && x.toLowerCase() !== 'k');
+  if (pieces.length === 0) return 'material';
+  if (pieces.length === 1 && 'nb'.includes(pieces[0].toLowerCase())) return 'material';
+  if (history.length) {
+    const k = key(s);
+    const count = history.filter(h => h === k).length + 1;
+    if (count >= 3) return 'repetition';
+  }
+  return chk ? 'check' : 'ok';
+}
+
+function toSAN(s, m) {
+  const p = s.b[m.from].toUpperCase();
+  const legal = legalMoves(s);
+  let san = '';
+  if (p === 'K' && Math.abs(m.to - m.from) === 2) san = m.to > m.from ? 'O-O' : 'O-O-O';
+  else {
+    if (p !== 'P') {
+      san += p;
+      const rivals = legal.filter(o => o.to === m.to && o.from !== m.from && s.b[o.from] === s.b[m.from]);
+      if (rivals.length) {
+        const sameFile = rivals.some(o => (o.from & 7) === (m.from & 7));
+        const sameRank = rivals.some(o => (o.from >> 3) === (m.from >> 3));
+        san += sameFile ? (sameRank ? sqName(m.from) : String(8 - (m.from >> 3))) : FILES[m.from & 7];
+      }
+    } else if (m.cap) san += FILES[m.from & 7];
+    if (m.cap) san += 'x';
+    san += sqName(m.to);
+    if (m.promo) san += '=' + m.promo.toUpperCase();
+  }
+  const after = apply(s, m);
+  const st = status(after);
+  if (st === 'mate') san += '#';
+  else if (st === 'check') san += '+';
+  return san;
+}
+
+function perft(s, depth) {
+  if (depth === 0) return 1;
+  const list = legalMoves(s);
+  if (depth === 1) return list.length;
+  let n = 0;
+  for (const m of list) n += perft(apply(s, m), depth - 1);
+  return n;
+}
+
+return { FILES, colorOf, sqName, nameSq, key, initial, isAttacked, kingSquare, inCheck, moves, apply, legalMoves, status, toSAN, perft };
+})();
+
+// ---- fourd ----
+__mods.fourd = (() => {
+const { initial, apply, moves, inCheck, kingSquare, colorOf, nameSq, sqName } = __mods.engine;
+// fourd.mjs — multiverse / time-travel chess core, v2.
+// Rules: RULES.md. Built on the perft-verified 2D engine (engine.mjs), which is untouched.
+//
+// Invariants this module keeps:
+//   I1  every board in every timeline is a full legal chess position (engine state object)
+//   I2  board i of any timeline always has side-to-move = (i % 2 === 0 ? 'w' : 'b')
+//   I3  a board object is never mutated after it is created (so timelines can share boards)
+//   I4  a move never leaves the mover's king in check on the present board of any timeline
+
+
+const MAX_TIMELINES = 5;
+const other = (c) => (c === 'w' ? 'b' : 'w');
+const parityOf = (t) => (t % 2 === 0 ? 'w' : 'b');
+
+function createGame() {
+  return {
+    timelines: [makeTimeline(0, null, null, [startBoard()])],
+    turn: 'w',
+    nextId: 1,
+    history: [],
+    winner: null, // 'w' | 'b' | null
+    endReason: null, // 'mate' | 'draw' | null
+    endDetail: null,
+  };
+}
+
+// A board is an engine state plus `pid`: one id per square, -1 when empty.
+// Ids are what make "the traveller takes its own past place" exact.
+function startBoard() {
+  const st = initial();
+  st.pid = st.b.map((p, i) => (p ? i : -1));
+  return st;
+}
+
+// engine.apply, but the piece ids follow the move too.
+function applyIds(st, m) {
+  const ns = apply(st, m);
+  const pid = (st.pid || st.b.map((p, i) => (p ? i : -1))).slice();
+  const moving = pid[m.from];
+  const t = st.b[m.from].toLowerCase();
+  if (t === 'p' && m.to === st.ep && !st.b[m.to]) {
+    pid[m.to + (st.turn === 'w' ? 8 : -8)] = -1; // captured en passant
+  }
+  pid[m.from] = -1;
+  pid[m.to] = moving;
+  if (t === 'k' && Math.abs(m.to - m.from) === 2) {
+    if (m.to > m.from) { pid[m.to - 1] = pid[m.to + 1]; pid[m.to + 1] = -1; }
+    else { pid[m.to + 1] = pid[m.to - 2]; pid[m.to - 2] = -1; }
+  }
+  ns.pid = pid;
+  return ns;
+}
+
+const pidAt = (st, id) => (st.pid ? st.pid.indexOf(id) : -1);
+
+function makeTimeline(id, parent, forkTime, boards) {
+  return { id, parent, forkTime, boards, present: boards.length - 1, frozen: false, frozenReason: null };
+}
+
+// Boards are immutable (I3), so a structural clone is enough and very cheap.
+function cloneGame(g) {
+  return {
+    timelines: g.timelines.map((tl) => ({ ...tl, boards: tl.boards.slice() })),
+    turn: g.turn,
+    nextId: g.nextId,
+    history: g.history.slice(),
+    winner: g.winner,
+    endReason: g.endReason,
+    endDetail: g.endDetail,
+  };
+}
+
+const boardAt = (g, l, t) => g.timelines[l].boards[t] || null;
+const presentBoard = (g, l) => g.timelines[l].boards[g.timelines[l].present];
+const presentTurn = (g, l) => parityOf(g.timelines[l].present);
+
+function inCheckOn(st, color) {
+  const k = kingSquare(st.b, color);
+  if (k < 0) return false;
+  return inCheck(st, color);
+}
+
+function timelinesInCheck(g, color) {
+  const out = [];
+  for (const tl of g.timelines) {
+    if (tl.frozen) continue;
+    if (inCheckOn(tl.boards[tl.present], color)) out.push(tl.id);
+  }
+  return out;
+}
+
+// ---- move generation -------------------------------------------------------
+
+// The board a jump would produce: the traveller appears on its own square of the
+// earlier board and then plays a normal move from there.
+function jumpBoard(g, mv) {
+  const tl = g.timelines[mv.tl];
+  const tb = tl.boards[mv.time];
+  const now = tl.boards[tl.present];
+  const probe = { b: tb.b.slice(), turn: tb.turn, c: { ...tb.c }, ep: tb.ep, half: tb.half, full: tb.full, pid: (tb.pid || tb.b.map((p, i) => (p ? i : -1))).slice() };
+  const id = (now.pid || [])[mv.from];
+  const was = pidAt(tb, id);
+  if (was >= 0) { probe.b[was] = ''; probe.pid[was] = -1; } // the past self gives way
+  probe.b[mv.from] = now.b[mv.from];
+  probe.pid[mv.from] = id;
+  return applyIds(probe, { from: mv.from, to: mv.to, promo: mv.promo, cap: mv.cap });
+}
+
+function moveBoard(g, mv) {
+  const tl = g.timelines[mv.tl];
+  return applyIds(tl.boards[tl.present], { from: mv.from, to: mv.to, promo: mv.promo, cap: mv.cap });
+}
+
+function resultBoard(g, mv) {
+  return mv.kind === 'jump' ? jumpBoard(g, mv) : moveBoard(g, mv);
+}
+
+// --- cached primitives ------------------------------------------------------
+// Board objects are immutable, so their move lists can be cached by identity.
+const moveCache = new WeakMap();
+function boardMoves(st) {
+  let m = moveCache.get(st);
+  if (!m) {
+    m = moves(st);
+    moveCache.set(st, m);
+  }
+  return m;
+}
+
+const sqCache = new WeakMap(); // board -> { w:[sq...], b:[sq...] }
+function squaresOf(st, color) {
+  let m = sqCache.get(st);
+  if (!m) {
+    m = { w: [], b: [] };
+    for (let i = 0; i < 64; i++) {
+      const p = st.b[i];
+      if (!p) continue;
+      (p === p.toUpperCase() ? m.w : m.b).push(i);
+    }
+    sqCache.set(st, m);
+  }
+  return m[color];
+}
+
+const jumpCache = new WeakMap(); // board -> Map("sq:piece" -> [{to,promo,cap}])
+function jumpTargets(tb, sq, piece) {
+  let byKey = jumpCache.get(tb);
+  if (!byKey) {
+    byKey = new Map();
+    jumpCache.set(tb, byKey);
+  }
+  const key = sq * 16 + (piece.charCodeAt(0) & 15);
+  let list = byKey.get(key);
+  if (list) return list;
+  const probe = { b: tb.b.slice(), turn: tb.turn, c: { ...tb.c }, ep: tb.ep, half: tb.half, full: tb.full };
+  probe.b[sq] = piece;
+  const enemyKing = kingSquare(tb.b, other(tb.turn));
+  list = [];
+  for (const m of moves(probe, { legal: false })) {
+    if (m.from !== sq) continue;
+    if (m.to === enemyKing) continue; // never capture a king
+    list.push({ to: m.to, promo: m.promo, cap: m.cap });
+  }
+  byKey.set(key, list);
+  return list;
+}
+
+// Every destination for the piece on `sq` of timeline `l`'s present board:
+// normal moves now, plus time jumps into the same timeline's past.
+function movesFor(g, l, sq) {
+  const tl = g.timelines[l];
+  if (!tl || tl.frozen) return [];
+  const P = tl.present;
+  const st = tl.boards[P];
+  const piece = st.b[sq];
+  if (!piece || colorOf(piece) !== g.turn) return [];
+  const out = [];
+  for (const m of boardMoves(st)) {
+    if (m.from !== sq) continue;
+    out.push({ kind: 'now', tl: l, time: P, from: sq, to: m.to, promo: m.promo, cap: m.cap });
+  }
+  if (g.timelines.length < MAX_TIMELINES) {
+    for (let t = 0; t < P; t++) {
+      const tb = tl.boards[t];
+      if (tb.turn !== g.turn) continue; // only a moment that was yours to play
+      if (tb.b[sq] && (!tb.pid || tb.pid[sq] !== st.pid[sq])) continue; // may not land on another piece
+      for (const d of jumpTargets(tb, sq, piece)) {
+        out.push({ kind: 'jump', tl: l, time: t, from: sq, to: d.to, promo: d.promo, cap: d.cap });
+      }
+    }
+  }
+  return out;
+}
+
+// Rule 5: after the move the mover's king must not be in check on any present board.
+function isLegal(g, mv, checked = null) {
+  const mover = g.turn;
+  const chk = checked || timelinesInCheck(g, mover);
+  if (chk.length) {
+    // You are in check somewhere: only a move in that timeline can answer it,
+    // and a time jump can never answer it (the timeline you leave keeps its present).
+    if (mv.kind === 'jump' || !chk.includes(mv.tl)) return false;
+  }
+  return !inCheckOn(resultBoard(g, mv), mover);
+}
+
+function legalFrom(g, l, sq, checked = null) {
+  return movesFor(g, l, sq).filter((mv) => isLegal(g, mv, checked));
+}
+
+function allLegalMoves(g, opts = {}) {
+  if (g.winner) return [];
+  const jumpMode = opts.jumps || 'all'; // 'all' | 'captures' (search heuristic)
+  const recent = opts.recent || 0; // only the N most recent times, 0 = all
+  const mover = g.turn;
+  const checked = timelinesInCheck(g, mover);
+  const jumpOK = g.timelines.length < MAX_TIMELINES && checked.length === 0;
+  const out = [];
+  for (const tl of g.timelines) {
+    if (tl.frozen) continue;
+    if (parityOf(tl.present) !== mover) continue;
+    if (checked.length && !checked.includes(tl.id)) continue;
+    const P = tl.present;
+    const st = tl.boards[P];
+    // normal moves come from the 2D engine, which has already filtered out any move
+    // that leaves this board's king in check - and no other board can change.
+    for (const m of boardMoves(st)) {
+      out.push({ kind: 'now', tl: tl.id, time: P, from: m.from, to: m.to, promo: m.promo, cap: m.cap });
+    }
+    if (!jumpOK || jumpMode === 'none') continue;
+    const from = recent ? Math.max(0, P - recent) : 0;
+    const mine = squaresOf(st, mover);
+    for (let t = from; t < P; t++) {
+      const tb = tl.boards[t];
+      if (tb.turn !== mover) continue;
+      for (const sq of mine) {
+        const piece = st.b[sq];
+        if (tb.b[sq] && (!tb.pid || tb.pid[sq] !== st.pid[sq])) continue;
+        for (const d of jumpTargets(tb, sq, piece)) {
+          if (jumpMode === 'captures' && !d.cap) continue;
+          const mv = { kind: 'jump', tl: tl.id, time: t, from: sq, to: d.to, promo: d.promo, cap: d.cap };
+          if (inCheckOn(jumpBoard(g, mv), mover)) continue;
+          out.push(mv);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function hasMoves(g, l) {
+  const tl = g.timelines[l];
+  if (tl.frozen) return false;
+  return boardMoves(tl.boards[tl.present]).length > 0;
+}
+
+// ---- applying a move ------------------------------------------------------
+
+function applyMove(g, mv, opts = {}) {
+  if (g.winner) return { game: g, forked: null, entry: null };
+  const n = cloneGame(g);
+  const mover = g.turn;
+  const tl = n.timelines[mv.tl];
+  let forked = null;
+
+  if (mv.kind === 'now') {
+    const after = moveBoard(g, mv);
+    tl.boards.push(after);
+    tl.present = tl.boards.length - 1;
+  } else {
+    const after = jumpBoard(g, mv);
+    const boards = tl.boards.slice(0, mv.time + 1);
+    boards.push(after);
+    forked = n.nextId++;
+    n.timelines.push(makeTimeline(forked, mv.tl, mv.time, boards));
+  }
+
+  n.turn = other(mover);
+  const entry = {
+    n: n.history.length + 1,
+    tl: mv.tl,
+    kind: mv.kind,
+    time: mv.kind === 'now' ? mv.time : mv.time,
+    from: mv.from,
+    to: mv.to,
+    promo: mv.promo,
+    cap: !!mv.cap,
+    forked,
+    mover,
+    san: opts.san === false ? null : sanOf(g, mv),
+  };
+  n.history.push(entry);
+
+  settle(n, mover, forked === null ? [mv.tl] : [forked]);
+  return { game: n, forked, entry };
+}
+
+// Update frozen timelines, then decide mate / draw / nothing.
+function settle(n, mover, changed) {
+  for (const id of changed) {
+    const tl = n.timelines[id];
+    if (!tl || tl.frozen) continue;
+    const st = tl.boards[tl.present];
+    const side = st.turn;
+    if (!hasMoves(n, tl.id)) {
+      if (inCheckOn(st, side)) {
+        n.winner = other(side);
+        n.endReason = 'mate';
+        n.endDetail = { tl: tl.id, time: tl.present };
+        return;
+      }
+      tl.frozen = true;
+      tl.frozenReason = 'stalemate';
+      continue;
+    }
+    const why = drawish(st, tl);
+    if (why) {
+      tl.frozen = true;
+      tl.frozenReason = why;
+    }
+  }
+  if (n.timelines.every((tl) => tl.frozen)) {
+    n.winner = null;
+    n.endReason = 'draw';
+    n.endDetail = { tl: null, time: null };
+  }
+}
+
+// A full position key: '.' marks an empty square (joining raw arrays loses it).
+function posKey(st) {
+  let s = '';
+  for (let i = 0; i < 64; i++) s += st.b[i] || '.';
+  return s + st.turn + (st.c.K ? 'K' : '') + (st.c.Q ? 'Q' : '') + (st.c.k ? 'k' : '') + (st.c.q ? 'q' : '') + st.ep;
+}
+
+function drawish(st, tl) {
+  if (st.half >= 100) return 'fifty';
+  const pieces = st.b.filter((x) => x && x.toLowerCase() !== 'k');
+  if (pieces.length === 0) return 'material';
+  if (pieces.length === 1 && 'nb'.includes(pieces[0].toLowerCase())) return 'material';
+  const k = posKey(st);
+  let seen = 0;
+  for (const b of tl.boards) if (posKey(b) === k) seen++;
+  if (seen >= 3) return 'repetition';
+  return null;
+}
+
+// ---- notation -------------------------------------------------------------
+
+const AR = { K: 'م', Q: 'و', R: 'ر', B: 'ف', N: 'ح', P: '' };
+
+// Arabic-flavoured SAN for a 4D move (the same letters lichess uses in Arabic).
+function sanOf(g, mv) {
+  const tl = g.timelines[mv.tl];
+  const base = mv.kind === 'jump' ? tl.boards[mv.time] : tl.boards[tl.present];
+  const probe = { b: base.b.slice(), turn: base.turn, c: { ...base.c }, ep: base.ep, half: base.half, full: base.full };
+  if (mv.kind === 'jump') probe.b[mv.from] = tl.boards[tl.present].b[mv.from];
+  const piece = probe.b[mv.from];
+  if (!piece) return '?';
+  const up = piece.toUpperCase();
+  const legal = moves(probe);
+  let s = '';
+  if (up === 'K' && Math.abs(mv.to - mv.from) === 2) {
+    s = mv.to > mv.from ? 'O-O' : 'O-O-O';
+  } else {
+    s = AR[up];
+    if (up !== 'P') {
+      const rivals = legal.filter((o) => o.to === mv.to && o.from !== mv.from && probe.b[o.from] === piece);
+      if (rivals.length) {
+        const sameFile = rivals.some((o) => (o.from & 7) === (mv.from & 7));
+        const sameRank = rivals.some((o) => (o.from >> 3) === (mv.from >> 3));
+        s += sameFile ? (sameRank ? sqName(mv.from) : String(8 - (mv.from >> 3))) : 'abcdefgh'[mv.from & 7];
+      }
+    } else if (mv.cap) s += 'abcdefgh'[mv.from & 7];
+    if (mv.cap) s += '×';
+    s += sqName(mv.to);
+    if (mv.promo) s += '=' + AR[mv.promo.toUpperCase()];
+  }
+  const after = apply(probe, { from: mv.from, to: mv.to, promo: mv.promo, cap: mv.cap });
+  const chk = inCheck(after, after.turn);
+  const noMoves = moves(after).length === 0;
+  if (chk && noMoves) s += '#';
+  else if (chk) s += '+';
+  return s;
+}
+
+// ---- status for the UI ----------------------------------------------------
+
+function statusOf(g) {
+  if (g.winner) return { state: 'over', winner: g.winner, reason: g.endReason, detail: g.endDetail };
+  const checked = timelinesInCheck(g, g.turn);
+  const any = allLegalMoves(g);
+  if (!any.length) {
+    return checked.length
+      ? { state: 'over', winner: other(g.turn), reason: 'mate', detail: { tl: checked[0], time: g.timelines[checked[0]].present } }
+      : { state: 'over', winner: null, reason: 'draw', detail: {} };
+  }
+  return { state: checked.length ? 'check' : 'ok', check: checked, moves: any.length };
+}
+
+// ---- replay (undo and save both rebuild from the move list) ---------------
+function replay(moves, until = moves.length) {
+  let g = createGame();
+  for (let i = 0; i < until && i < moves.length; i++) {
+    const e = moves[i];
+    g = applyMove(g, { kind: e.kind, tl: e.tl, time: e.time, from: e.from, to: e.to, promo: e.promo, cap: e.cap }).game;
+  }
+  return g;
+}
+
+// ---- persistence ----------------------------------------------------------
+
+const serialize = (g) => JSON.stringify(g);
+
+// Re-derive freeze/mate state for every timeline (used when loading a saved game).
+function scanAll(g) {
+  if (g.winner) return g;
+  settle(g, g.turn, g.timelines.map((tl) => tl.id));
+  return g;
+}
+function deserialize(s) {
+  try {
+    const g = JSON.parse(s);
+    if (!g || !Array.isArray(g.timelines) || !g.timelines.length) return null;
+    return g;
+  } catch {
+    return null;
+  }
+}
+
+return { MAX_TIMELINES, other, parityOf, createGame, startBoard, applyIds, cloneGame, boardAt, presentBoard, presentTurn, inCheckOn, timelinesInCheck, jumpBoard, moveBoard, resultBoard, boardMoves, squaresOf, movesFor, isLegal, legalFrom, allLegalMoves, hasMoves, applyMove, posKey, sanOf, statusOf, replay, serialize, scanAll, deserialize };
+})();
+
+// ---- ai ----
+__mods.ai = (() => {
+const { allLegalMoves, applyMove, presentBoard, other } = __mods.fourd;
+// ai.mjs — computer opponent for the 4D game.
+// Negamax + alpha-beta, iterative deepening under a hard time budget so a weak
+// phone never stalls: it always answers with the best move from the last depth it
+// finished. Evaluation is per-timeline and averaged, which keeps it zero-sum.
+
+const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+const MATE = 1000000;
+
+const LEVELS = {
+  easy: { depth: 1, deadline: 80, noise: 120, blunder: 0.22, label: 'مبتدئ', beam: 16 },
+  medium: { depth: 2, deadline: 220, noise: 22, blunder: 0.05, label: 'متوسط', beam: 24 },
+  hard: { depth: 3, deadline: 850, noise: 0, blunder: 0, label: 'محترف', beam: 32 },
+};
+
+// --- per-board evaluation, cached by board identity (boards are immutable) ----
+const evalCache = new WeakMap();
+const CENTER = [0, 1, 2, 3, 3, 2, 1, 0];
+
+function placeScore(t, i, white) {
+  const rank = i >> 3, file = i & 7;
+  const adv = white ? 7 - rank : rank; // 0 = own back rank
+  if (t === 'p') return adv * 6 + (file === 3 || file === 4 ? 6 : 0);
+  if (t === 'n') return (CENTER[file] + CENTER[rank]) * 4;
+  if (t === 'b') return (CENTER[file] + CENTER[rank]) * 2;
+  if (t === 'r') return adv === 6 ? 8 : 0;
+  if (t === 'q') return 2;
+  return 0;
+}
+
+function evalBoard(st) {
+  const hit = evalCache.get(st);
+  if (hit !== undefined) return hit;
+  let s = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = st.b[i];
+    if (!p) continue;
+    const white = p === p.toUpperCase();
+    const t = p.toLowerCase();
+    const v = VAL[t] + placeScore(t, i, white);
+    s += white ? v : -v;
+  }
+  evalCache.set(st, s);
+  return s;
+}
+
+function evaluate(g, mover) {
+  let sum = 0, n = 0;
+  for (const tl of g.timelines) {
+    if (tl.frozen) continue;
+    const st = tl.boards[tl.present];
+    let v = evalBoard(st);
+    if (st.turn !== 'w') v = -v;
+    if (mover === 'b') v = -v;
+    sum += v;
+    n++;
+  }
+  if (!n) return 0;
+  return sum / n;
+}
+
+// --- move ordering ----------------------------------------------------------
+function orderScore(g, mv) {
+  let s = 0;
+  if (mv.cap) {
+    const st = mv.kind === 'jump' ? g.timelines[mv.tl].boards[mv.time] : presentBoard(g, mv.tl);
+    const victim = st.b[mv.to];
+    s += 1000 + (victim ? VAL[victim.toLowerCase()] : 100);
+  }
+  if (mv.promo) s += 800 + VAL[mv.promo] / 2;
+  if (mv.kind === 'jump') s += 40;
+  // quiet moves: prefer the ones that improve the piece's place
+  const src = mv.kind === 'jump' ? g.timelines[mv.tl].boards[mv.time] : presentBoard(g, mv.tl);
+  const piece = src.b[mv.from];
+  if (piece) {
+    const white = piece === piece.toUpperCase();
+    const t = piece.toLowerCase();
+    s += placeScore(t, mv.to, white) - placeScore(t, mv.from, white);
+  }
+  return s;
+}
+
+function orderedMoves(g, mover, deep = false) {
+  const list = deep ? allLegalMoves(g, { jumps: 'captures', recent: 6 }) : allLegalMoves(g);
+  for (const mv of list) mv._s = orderScore(g, mv);
+  list.sort((a, b) => b._s - a._s);
+  return list;
+}
+
+// --- search -----------------------------------------------------------------
+function search(g, depth, alpha, beta, mover, ctx) {
+  ctx.nodes++;
+  if (g.winner) return g.winner === mover ? MATE - ctx.ply : -MATE + ctx.ply;
+  if (ctx.nodes % 256 === 0 && performance.now() > ctx.deadline) {
+    ctx.aborted = true;
+    return evaluate(g, mover);
+  }
+  if (depth <= 0) return evaluate(g, mover);
+  let moves = orderedMoves(g, mover, true);
+  if (!moves.length) return 0;
+  if (moves.length > ctx.beam) moves = moves.slice(0, ctx.beam); // beam keeps depth reachable on a phone
+  let best = -Infinity;
+  for (const mv of moves) {
+    const child = applyMove(g, mv, { san: false }).game;
+    ctx.ply++;
+    const v = -search(child, depth - 1, -beta, -alpha, other(mover), ctx);
+    ctx.ply--;
+    if (ctx.aborted) return best === -Infinity ? evaluate(g, mover) : best;
+    if (v > best) best = v;
+    if (v > alpha) alpha = v;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function bestMove(g, level = 'medium', rng = Math.random) {
+  const cfg = LEVELS[level] || LEVELS.medium;
+  const mover = g.turn;
+  const root = orderedMoves(g, mover);
+  if (!root.length) return null;
+  if (root.length === 1) return { mv: root[0], score: 0, nodes: 1, depth: 0, ms: 0 };
+  const ctx = { nodes: 0, deadline: performance.now() + cfg.deadline, aborted: false, ply: 1, beam: cfg.beam || 30 };
+  const t0 = performance.now();
+  let best = root[0], bestScore = -Infinity, reached = 0;
+
+  for (let d = 1; d <= cfg.depth; d++) {
+    let alpha = -Infinity, localBest = null, localScore = -Infinity;
+    const scored = [];
+    for (const mv of root) {
+      const child = applyMove(g, mv, { san: false }).game;
+      let v = -search(child, d - 1, -Infinity, -alpha, other(mover), ctx);
+      if (ctx.aborted) break;
+      if (cfg.noise > 0) v += Math.round((rng() - 0.5) * cfg.noise);
+      scored.push([mv, v]);
+      if (v > localScore) { localScore = v; localBest = mv; }
+      if (v > alpha) alpha = v;
+    }
+    if (localBest && !ctx.aborted) {
+      best = localBest;
+      bestScore = localScore;
+      reached = d;
+      scored.sort((a, b) => b[1] - a[1]);
+      const rest = root.filter((mv) => !scored.some(([m]) => m === mv));
+      root.length = 0;
+      for (const [mv] of scored) root.push(mv);
+      for (const mv of rest) root.push(mv);
+      if (bestScore > MATE - 100) break;
+    }
+    if (ctx.aborted || performance.now() > ctx.deadline) break;
+  }
+  if (cfg.blunder > 0 && rng() < cfg.blunder) best = root[Math.floor(rng() * root.length)];
+  return { mv: best, score: bestScore, nodes: ctx.nodes, depth: reached, ms: Math.round(performance.now() - t0) };
+}
+
+return { LEVELS, evaluate, bestMove };
+})();
+
+// ---- board3d ----
+__mods.board3d = ((THREE) => {
+
+const { buildPieceGeometries } = __mods.pieces3d;
+const { buildKnightGeometries } = __mods.knight3d;
+// board3d.js — real WebGL chess board: solid pieces, one shadow-casting key light,
+// a textured board, and a camera that keeps all 64 squares readable on a phone.
+
+
+
+const SQ = 1;            // one square = 1 unit
+const HALF = 4;          // board is 8 units wide
+const LATHE_SEG = 20;
+
+// ---- piece profiles (radius, height) for the rotationally symmetric pieces ----
+const P = {
+  p: [[0,0],[.30,0],[.32,.05],[.24,.10],[.17,.12],[.14,.30],[.20,.34],[.20,.38],[.12,.42],
+         [.11,.47],[.15,.55],[.14,.64],[.08,.72],[0,.75]],
+  r: [[0,0],[.34,0],[.36,.06],[.27,.11],[.24,.15],[.22,.55],[.30,.60],[.30,.72],[.20,.72],
+         [.20,.66],[0,.66]],
+  b:[[0,0],[.31,0],[.33,.06],[.24,.11],[.21,.15],[.17,.42],[.23,.47],[.20,.52],[.13,.56],
+          [.10,.62],[.12,.70],[.07,.78],[0,.84]],
+  q:[[0,0],[.36,0],[.38,.06],[.28,.12],[.25,.16],[.20,.55],[.30,.62],[.34,.72],[.26,.74],
+         [.24,.68],[.18,.80],[.10,.88],[0,.90]],
+  k: [[0,0],[.37,0],[.39,.06],[.29,.12],[.26,.16],[.22,.58],[.32,.64],[.36,.74],[.27,.76],
+         [.25,.70],[.19,.84],[.12,.94],[.07,.98],[0,1.0]],
+};
+const KNIGHT_PATH = 'M34 76 L34 57 C34 49 29 45 24 41 L14 35 C11 32 12 27 17 26 L36 20 L43 9 L50 19 C60 22 66 31 65 43 C64 55 62 64 64 76 Z';
+const PIECE_HEIGHT = { p: 1.05, n: 1.18, b: 1.30, r: 1.05, q: 1.42, k: 1.55 };
+
+function latheGeo(profile, height) {
+  const pts = profile.map(([x, y]) => new THREE.Vector2(Math.max(x, 0.0001) * 0.98, y));
+  const g = new THREE.LatheGeometry(pts, LATHE_SEG);
+  g.scale(1, height, 1);
+  g.computeVertexNormals();
+  return g;
+}
+
+function knightGeo(height) {
+  const pts = [];
+  const re = /([MLC])\s*([-\d.\s,]+)|Z/gi;
+  let m, cur = null;
+  const shape = new THREE.Shape();
+  while ((m = re.exec(KNIGHT_PATH))) {
+    if (!m[1]) continue;
+    const nums = m[2].trim().split(/[\s,]+/).map(Number);
+    if (m[1] === 'M') { shape.moveTo(nums[0], nums[1]); cur = [nums[0], nums[1]]; }
+    else if (m[1] === 'L') { shape.lineTo(nums[0], nums[1]); cur = [nums[0], nums[1]]; }
+    else if (m[1] === 'C') {
+      shape.bezierCurveTo(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]);
+      cur = [nums[4], nums[5]];
+    }
+  }
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: 20, bevelEnabled: true, bevelSize: 2.5, bevelThickness: 2.5, bevelSegments: 2, curveSegments: 8,
+  });
+  g.rotateX(-Math.PI / 2);
+  g.computeBoundingBox();
+  const bb = g.boundingBox;
+  const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+  g.translate(-cx, -bb.min.y, -cz);
+  const h = bb.max.z - bb.min.z; // silhouette height (the extrude axis is thickness)
+  const s = height / h;
+  g.scale(s, s, s);
+  g.computeVertexNormals();
+  return g;
+}
+
+const GEO = {};
+function geoFor(p) {
+  const t = p.toLowerCase();
+  if (GEO[t]) return GEO[t];
+  GEO[t] = t === 'n' ? knightGeo(PIECE_HEIGHT.n) : latheGeo(P[t], PIECE_HEIGHT[t]);
+  return GEO[t];
+}
+
+// ---- board texture drawn once into a canvas ----
+function boardTexture() {
+  const S = 1024, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  const cell = S / 8;
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const light = (r + f) % 2 === 0;
+      const g = x.createLinearGradient(f * cell, r * cell, (f + 1) * cell, (r + 1) * cell);
+      if (light) { g.addColorStop(0, '#efe0c2'); g.addColorStop(1, '#d8c39c'); }
+      else { g.addColorStop(0, '#6b4a30'); g.addColorStop(1, '#4a3120'); }
+      x.fillStyle = g;
+      x.fillRect(f * cell, r * cell, cell, cell);
+      // faint grain
+      x.globalAlpha = 0.05;
+      for (let i = 0; i < 60; i++) {
+        x.fillStyle = light ? '#8a6f4a' : '#2a1a10';
+        x.fillRect(f * cell + Math.random() * cell, r * cell + Math.random() * cell, 1.6, 1.6);
+      }
+      x.globalAlpha = 1;
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function createBoard3D(container, { onSquare } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+  renderer.domElement.style.display = 'block';
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 160);
+
+  // lights: warm key with a real shadow map, cool rim, soft ambient
+  const hemi = new THREE.HemisphereLight(0xffe8c8, 0x1a1008, 0.55);
+  scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff1d8, 2.6);
+  key.position.set(-5.5, 11, 6.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.autoUpdate = true;
+  key.shadow.camera.left = -7; key.shadow.camera.right = 7;
+  key.shadow.camera.top = 7; key.shadow.camera.bottom = -7;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 30;
+  key.shadow.bias = -0.0012;
+  key.shadow.radius = 2;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x9fc4ff, 0.55);
+  rim.position.set(6, 5, -7);
+  scene.add(rim);
+
+  // table
+  const table = new THREE.Mesh(
+    new THREE.CircleGeometry(26, 48),
+    new THREE.MeshStandardMaterial({ color: 0x1d120a, roughness: 0.95, metalness: 0 }),
+  );
+  table.rotation.x = -Math.PI / 2;
+  table.position.y = -0.42;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  // board slab + playing surface
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(8.9, 0.42, 8.9),
+    new THREE.MeshStandardMaterial({ color: 0x2b1b11, roughness: 0.55, metalness: 0.15 }),
+  );
+  slab.position.y = -0.21;
+  slab.castShadow = true;
+  slab.receiveShadow = true;
+  scene.add(slab);
+
+  const top = new THREE.Mesh(
+    new THREE.PlaneGeometry(8, 8),
+    new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: 0.62, metalness: 0.04 }),
+  );
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 0.005;
+  top.receiveShadow = true;
+  scene.add(top);
+
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a45e, roughness: 0.35, metalness: 0.85 });
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(8.62, 0.06, 8.62), brass);
+  trim.position.y = 0.02;
+  trim.scale.set(1, 1, 1);
+  trim.castShadow = false;
+  // frame as four thin bars so the surface stays visible
+  for (const [x, z, w, d] of [[0, -4.31, 8.62, 0.06], [0, 4.31, 8.62, 0.06], [-4.31, 0, 0.06, 8.62], [4.31, 0, 0.06, 8.62]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), brass);
+    bar.position.set(x, 0.035, z);
+    scene.add(bar);
+  }
+
+  const mats = {
+    w: new THREE.MeshStandardMaterial({ color: 0xf3e7cf, roughness: 0.42, metalness: 0.06 }),
+    b: new THREE.MeshStandardMaterial({ color: 0x171d24, roughness: 0.38, metalness: 0.18 }),
+  };
+
+  const PGEOS = buildPieceGeometries(THREE);
+  PGEOS.n = buildKnightGeometries(THREE); // our own volumetric knight, not the extruded one
+  const pieceGroup = (ch, mat) => {
+    const g = new THREE.Group();
+    for (const geo of PGEOS[ch.toLowerCase()]) {
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      g.add(m);
+    }
+    return g;
+  };
+  const pieces = [];
+  const bySq = new Map();
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const highlightMat = new THREE.MeshStandardMaterial({ color: 0xffc878, emissive: 0xff9c3c, emissiveIntensity: 0.9, transparent: true, opacity: 0.55 });
+  const dotGeo = new THREE.CircleGeometry(0.12, 18);
+  const ringGeo = new THREE.RingGeometry(0.33, 0.4, 28);
+  const marks = new THREE.Group();
+  scene.add(marks);
+
+  const sqToXZ = (i) => [(i & 7) - 3.5, (i >> 3) - 3.5];
+
+  // rebuild only the squares that changed; pawns do not cast shadows (phone budget)
+  let lastBoard = new Array(64).fill('');
+  function setPieces(board) {
+    for (let i = 0; i < 64; i++) {
+      const ch = board[i] || '';
+      if (lastBoard[i] === ch) continue;
+      lastBoard[i] = ch;
+      const old = bySq.get(i);
+      if (old) { group.remove(old); bySq.delete(i); }
+      if (!ch) continue;
+      const white = ch === ch.toUpperCase();
+      const m = pieceGroup(ch, white ? mats.w : mats.b);
+      const [x, z] = sqToXZ(i);
+      m.position.set(x, 0.01, z);
+      if (!white) m.rotation.y = Math.PI;
+      const cast = ch.toLowerCase() !== 'p';
+      m.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
+      group.add(m);
+      bySq.set(i, m);
+    }
+    dirty = true;
+  }
+
+  function setMarks({ sel = -1, moves = [], last = null } = {}) {
+    for (const c of [...marks.children]) marks.remove(c);
+    if (last) {
+      for (const i of [last.from, last.to]) {
+        const [x, z] = sqToXZ(i);
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.94),
+          new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.18 }));
+        p.rotation.x = -Math.PI / 2; p.position.set(x, 0.012, z); marks.add(p);
+      }
+    }
+    if (sel >= 0) {
+      const [x, z] = sqToXZ(sel);
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98),
+        new THREE.MeshBasicMaterial({ color: 0xffd08a, transparent: true, opacity: 0.42 }));
+      p.rotation.x = -Math.PI / 2; p.position.set(x, 0.014, z); marks.add(p);
+    }
+    for (const mv of moves) {
+      const [x, z] = sqToXZ(mv.to);
+      const g = mv.cap ? ringGeo : dotGeo;
+      const m = new THREE.Mesh(g, highlightMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.016, z);
+      marks.add(m);
+    }
+  }
+
+  let dirty = true;
+  const render = () => { renderer.render(scene, camera); dirty = false; };
+
+  function resize() {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, true);
+    camera.aspect = w / h;
+    // keep the whole board inside the frame at any phone aspect
+    const boardW = 9.2;
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const distV = (boardW / 2) / Math.tan(vFov / 2);
+    const distH = (boardW / 2) / (Math.tan(vFov / 2) * camera.aspect);
+    const dist = Math.max(distV, distH) * 1.07; // margin for the perspective of the near edge
+    const pitch = THREE.MathUtils.degToRad(48);
+    camera.position.set(0, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+    camera.lookAt(0, 0.15, 0.35);
+    camera.updateProjectionMatrix();
+    dirty = true;
+  }
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(container);
+
+  // tap -> square
+  const ray = new THREE.Raycaster();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3();
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (!onSquare) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    if (!ray.ray.intersectPlane(plane, hit)) return;
+    const f = Math.floor(hit.x + 4), rk = Math.floor(hit.z + 4);
+    if (f < 0 || f > 7 || rk < 0 || rk > 7) return;
+    onSquare(rk * 8 + f);
+  });
+
+  const loop = () => { if (dirty) render(); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  resize();
+
+  return {
+    setPieces, setMarks, resize,
+    // where a square's centre lands in the canvas (0..1), used by tests and for a11y taps
+    squareToScreen(i) {
+      const [x, z] = sqToXZ(i);
+      const v = new THREE.Vector3(x, 0.02, z).project(camera);
+      return { x: (v.x + 1) / 2, y: (-v.y + 1) / 2 };
+    },
+    invalidate() { dirty = true; },
+    renderer,
+    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, kids: scene.children.length, cam: camera.position.toArray().map((n) => +n.toFixed(1)), size: [container.clientWidth, container.clientHeight] }),
+    dispose() { ro.disconnect(); renderer.dispose(); container.innerHTML = ''; },
+  };
+}
+
+return { createBoard3D };
+})(__THREE);
+
+// ---- ui ----
+__mods.ui = (() => {
+const { createGame, applyMove, movesFor, legalFrom, allLegalMoves, statusOf, presentBoard, parityOf, other, MAX_TIMELINES, replay, scanAll, timelinesInCheck, serialize, deserialize, inCheckOn } = __mods.fourd;
+const { sqName, nameSq, colorOf } = __mods.engine;
+const { bestMove, LEVELS } = __mods.ai;
+const { createBoard3D } = __mods.board3d;
+// ui.js — شطرنج الأزمنة
+
+
+
+
+const NS = 'http://www.w3.org/2000/svg';
+const AR_NUM = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const ar = (n) => String(n).split('').map((d) => AR_NUM[+d] ?? d).join('');
+const TL_COLORS = ['#e8b45a', '#46d6c2', '#a98bf5', '#f0779b', '#b6e06b'];
+const PIECE_ID = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const STORE = 'kira4d.v2';
+
+const $ = (id) => document.getElementById(id);
+
+const S = {
+  g: createGame(),
+  active: 0,
+  sel: -1,
+  selMoves: [],
+  mode: 'ai',
+  level: 'medium',
+  sound: true,
+  thinking: false,
+  seen: new Set([0]),
+  jump: { open: false, sq: -1, time: null, moves: [] },
+  animate: true,
+};
+
+// ---------------------------------------------------------------- sound
+let actx = null;
+function beep(kind) {
+  if (!S.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.connect(g); g.connect(actx.destination);
+    const set = (type, f0, f1, dur, vol) => {
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.start(t); o.stop(t + dur + 0.02);
+    };
+    if (kind === 'move') set('sine', 520, 430, 0.07, 0.05);
+    else if (kind === 'cap') set('triangle', 320, 190, 0.12, 0.07);
+    else if (kind === 'fork') set('sine', 380, 900, 0.26, 0.06);
+    else if (kind === 'check') set('square', 700, 620, 0.1, 0.035);
+    else if (kind === 'mate') set('sine', 440, 880, 0.5, 0.08);
+    else if (kind === 'tap') set('sine', 300, 300, 0.03, 0.03);
+  } catch { /* audio is a nicety */ }
+}
+
+// ---------------------------------------------------------------- board widget
+class Board {
+  constructor(el, onTap, coords = true) {
+    this.el = el;
+    this.onTap = onTap;
+    this.cells = [];
+    el.innerHTML = '';
+    for (let i = 0; i < 64; i++) {
+      const c = document.createElement('div');
+      const light = ((i >> 3) + (i & 7)) % 2 === 0;
+      c.className = 'sq ' + (light ? 'l' : 'd');
+      c.dataset.i = i;
+      if (coords) {
+        if (i >> 3 === 7) {
+          const f = document.createElement('span');
+          f.className = 'lbl f';
+          f.textContent = 'abcdefgh'[i & 7];
+          c.appendChild(f);
+        }
+        if (i & 7 === 7) {
+          const r = document.createElement('span');
+          r.className = 'lbl r';
+          r.textContent = ar(8 - (i >> 3));
+          c.appendChild(r);
+        }
+      }
+      el.appendChild(c);
+      this.cells.push(c);
+    }
+    el.addEventListener('pointerdown', (e) => {
+      const sq = e.target.closest('.sq');
+      if (sq && this.onTap) this.onTap(+sq.dataset.i);
+    });
+  }
+
+  paint(st, opts = {}) {
+    const { sel = -1, moves = [], last = null, check = -1, ghost = -1, showGhostPiece = null } = opts;
+    const dest = new Set(moves.map((m) => m.to));
+    const caps = new Set(moves.filter((m) => m.cap).map((m) => m.to));
+    for (let i = 0; i < 64; i++) {
+      const c = this.cells[i];
+      const p = st.b[i] || '';
+      if (c._p !== p) {
+        const keep = [...c.childNodes].filter((n) => n.classList && n.classList.contains('lbl'));
+        c.textContent = '';
+        for (const k of keep) c.appendChild(k);
+        if (p) c.appendChild(pieceNode(p));
+        c._p = p;
+      }
+      c.classList.toggle('sel', i === sel);
+      c.classList.toggle('last', !!last && (i === last.from || i === last.to));
+      c.classList.toggle('chk', i === check);
+      c.classList.toggle('ghost', i === ghost);
+      c.classList.toggle('movable', !!p && opts.movableColor && colorOf(p) === opts.movableColor);
+      let d = c._d;
+      if (dest.has(i)) {
+        if (!d) {
+          d = document.createElement('span');
+          d.className = caps.has(i) ? 'ring' : 'dot';
+          c.appendChild(d);
+          c._d = d;
+        }
+      } else if (d) { d.remove(); c._d = null; }
+    }
+  }
+}
+
+function pieceNode(p, extra = '') {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('class', 'pc ' + (p === p.toUpperCase() ? 'pc-w' : 'pc-b') + (extra ? ' ' + extra : ''));
+  const u = document.createElementNS(NS, 'use');
+  u.setAttribute('href', '#sh-' + PIECE_ID[p.toLowerCase()]);
+  svg.appendChild(u);
+  return svg;
+}
+
+// ---------------------------------------------------------------- helpers
+const tl = () => S.g.timelines[S.active];
+const present = () => presentBoard(S.g, S.active);
+const kingSq = (st, color) => st.b.indexOf(color === 'w' ? 'K' : 'k');
+const isOver = () => !!S.g.winner || S.g.endReason === 'draw';
+const humanTurn = () => !(S.mode === 'ai' && S.g.turn === 'b');
+const tlColor = (i) => TL_COLORS[i % TL_COLORS.length];
+const activeColor = () => tlColor(tl().id);
+
+function moveTo(mv) {
+  const res = applyMove(S.g, mv);
+  S.g = res.game;
+  S.active = res.forked !== null ? res.forked : mv.tl;
+  S.seen.add(S.active);
+  S.sel = -1;
+  S.selMoves = [];
+  save();
+  if (res.forked !== null) {
+    toast('خط زمني جديد اتفتح');
+    beep('fork');
+    $('flash').classList.remove('go');
+    void $('flash').offsetWidth;
+    $('flash').classList.add('go');
+  } else {
+    const st = presentBoard(S.g, mv.tl);
+    beep(mv.cap ? 'cap' : 'move');
+    if (inCheckOn(st, st.turn)) beep('check');
+  }
+  render();
+  if (isOver()) {
+    setTimeout(showResult, 320);
+    if (S.g.winner) beep('mate');
+    return;
+  }
+  maybeAI();
+}
+
+function maybeAI() {
+  if (S.mode !== 'ai' || S.g.turn !== 'b' || isOver()) return;
+  S.thinking = true;
+  render();
+  setTimeout(() => {
+    if (S.mode !== 'ai' || S.g.turn !== 'b' || isOver()) { S.thinking = false; render(); return; }
+    const r = bestMove(S.g, S.level);
+    S.thinking = false;
+    if (!r) { render(); return; }
+    const res = applyMove(S.g, r.mv);
+    S.g = res.game;
+    S.active = res.forked !== null ? res.forked : r.mv.tl;
+    S.seen.add(S.active);
+    save();
+    if (res.forked !== null) {
+      toast('الكمبيوتر فتح خط زمني');
+      beep('fork');
+      $('flash').classList.remove('go');
+      void $('flash').offsetWidth;
+      $('flash').classList.add('go');
+    } else beep(r.mv.cap ? 'cap' : 'move');
+    render();
+    if (isOver()) {
+      setTimeout(showResult, 320);
+      if (S.g.winner) beep('mate');
+    }
+  }, 80);
+}
+
+// ---------------------------------------------------------------- render
+let board, jumpBoard, view3d = null;
+const stripCards = new Map();
+
+function paintBoard(st, opts) {
+  if (view3d) {
+    view3d.setPieces(st.b);
+    view3d.setMarks({ sel: opts.sel, moves: opts.moves, last: opts.last });
+  } else {
+    board.paint(st, opts);
+  }
+}
+
+function render() {
+  const t = tl();
+  const st = present();
+  const myTurn = !S.thinking && humanTurn() && !isOver();
+  const activeMover = parityOf(t.present) === S.g.turn;
+
+  // header
+  $('tlDot').style.background = activeColor();
+  $('tlDot').style.color = activeColor();
+  $('tlName').textContent = 'الخط ' + ar(t.id + 1);
+  $('tlMeta').textContent = 'ز' + ar(t.present) + ' · ' + (parityOf(t.present) === 'w' ? 'الأبيض يلعب' : 'الأسود يلعب');
+
+  const badges = [];
+  if (t.frozen) badges.push(['bad', t.frozenReason === 'stalemate' ? 'خط متجمد' : 'تعادل في الخط']);
+  if (t.parent !== null) badges.push(['', 'من الخط ' + ar(t.parent + 1) + ' · ز' + ar(t.forkTime)]);
+  const chk = timelinesInCheck(S.g, S.g.turn);
+  if (chk.length) badges.push(['warn', 'كش في ' + chk.map((i) => 'خط ' + ar(i + 1)).join(' · ')]);
+  $('tlBadges').innerHTML = badges.map(([k, v]) => `<span class="badge ${k}">${v}</span>`).join('');
+
+  // board
+  const last = S.g.history.length ? S.g.history[S.g.history.length - 1] : null;
+  const lastHere = last && last.tl === S.active && last.kind === 'now' ? { from: last.from, to: last.to } : null;
+  const checkSq = inCheckOn(st, S.g.turn) ? kingSq(st, S.g.turn) : -1;
+  paintBoard(st, {
+    sel: S.sel,
+    moves: S.sel >= 0 ? S.selMoves : [],
+    last: lastHere,
+    check: checkSq,
+    movableColor: myTurn && activeMover ? S.g.turn : null,
+  });
+
+  // status line
+  const chip = $('turnChip');
+  chip.className = 'turnchip' + (S.g.turn === 'b' ? ' b' : '');
+  chip.querySelector('span').textContent = S.g.turn === 'w' ? 'دور الأبيض' : 'دور الأسود';
+  let hint = 'اختار قطعة';
+  if (isOver()) hint = S.g.winner ? (S.g.winner === 'w' ? 'الأبيض كسب' : 'الأسود كسب') : 'تعادل';
+  else if (S.thinking) hint = 'الكمبيوتر بيفكر…';
+  else if (!activeMover) hint = 'الدور في خط تاني — دوس على أي رقعة';
+  else if (S.sel >= 0) {
+    const jumps = S.selMoves.filter((m) => m.kind === 'jump').length;
+    hint = jumps ? 'عبر الزمن: ' + ar(jumps) + ' نقلة متاحة' : 'اختار خانة';
+  }
+  $('hint').textContent = hint;
+
+  // timeline strip
+  renderStrip();
+
+  renderTicker();
+
+  // toolbar
+  const jumpCount = S.sel >= 0 ? S.selMoves.filter((m) => m.kind === 'jump').length : 0;
+  const btn = $('btnTime');
+  btn.disabled = !jumpCount || S.thinking || isOver();
+  $('timeCount').hidden = !jumpCount;
+  $('timeCount').textContent = ar(jumpCount);
+  $('btnUndo').disabled = !S.g.history.length || S.thinking;
+
+  if (S.jump.open) paintJumpSheet();
+}
+
+function renderStrip() {
+  const wrap = $('strip');
+  const ids = S.g.timelines.map((x) => x.id);
+  for (const [id, card] of stripCards) {
+    if (!ids.includes(id)) { card.el.remove(); stripCards.delete(id); }
+  }
+  for (const t of S.g.timelines) {
+    let card = stripCards.get(t.id);
+    if (!card) {
+      const el = document.createElement('button');
+      el.className = 'tlcard pop';
+      el.innerHTML = `<span class="bar"></span><div class="mini"></div>
+        <div class="cap"><b></b><span class="z"></span></div>`;
+      const mini = el.querySelector('.mini');
+      const cells = [];
+      for (let i = 0; i < 64; i++) {
+        const c = document.createElement('i');
+        c.className = ((i >> 3) + (i & 7)) % 2 === 0 ? 'l' : 'd';
+        c.style.position = 'relative';
+        mini.appendChild(c);
+        cells.push(c);
+      }
+      el.addEventListener('click', () => { switchTo(t.id); beep('tap'); });
+      wrap.appendChild(el);
+      card = { el, cells, mini, lastP: [], nodes: new Map() };
+      stripCards.set(t.id, card);
+    }
+    const st = presentBoard(S.g, t.id);
+    const r = 100 / 8;
+    for (let i = 0; i < 64; i++) {
+      const p = st.b[i] || '';
+      if (card.lastP[i] === p) continue;
+      card.lastP[i] = p;
+      const old = card.nodes.get(i);
+      if (old) { old.remove(); card.nodes.delete(i); }
+      if (p) {
+        const svg = pieceNode(p);
+        svg.style.position = 'absolute';
+        svg.style.left = ((i & 7) * r) + '%';
+        svg.style.top = ((i >> 3) * r) + '%';
+        svg.style.width = r + '%';
+        svg.style.height = r + '%';
+        card.mini.appendChild(svg);
+        card.nodes.set(i, svg);
+      }
+    }
+    card.el.querySelector('.bar').style.background = tlColor(t.id);
+    let ft = card.el.querySelector('.forktag2');
+    if (t.parent !== null) {
+      if (!ft) { ft = document.createElement('span'); ft.className = 'forktag2'; card.el.appendChild(ft); }
+      ft.style.color = tlColor(t.parent);
+      ft.textContent = '↳' + ar(t.parent + 1) + '·ز' + ar(t.forkTime);
+    } else if (ft) ft.remove();
+    card.el.querySelector('.cap b').textContent = 'خط ' + ar(t.id + 1);
+    card.el.querySelector('.cap .z').textContent = 'ز' + ar(t.present);
+    card.el.classList.toggle('on', t.id === S.active);
+    card.el.classList.toggle('frozen', !!t.frozen);
+    const isNew = !S.seen.has(t.id);
+    let dot = card.el.querySelector('.new');
+    if (isNew && !dot) {
+      dot = document.createElement('span');
+      dot.className = 'new';
+      card.el.appendChild(dot);
+    } else if (!isNew && dot) dot.remove();
+  }
+  const n = S.g.timelines.length;
+  $('stripHint').textContent = n > 1
+    ? ar(n) + ' خطوط · ' + (n >= MAX_TIMELINES ? 'وصلت للحد الأقصى' : 'السفر عبر الزمن متاح')
+    : 'خط واحد · سافر بالزمن لفتح خط جديد';
+  const on = stripCards.get(S.active);
+  if (on && S._lastActive !== S.active) {
+    S._lastActive = S.active;
+    const el = on.el;
+    const left = el.offsetLeft - ($('strip').clientWidth - el.clientWidth) / 2;
+    $('strip').scrollTo({ left, behavior: 'smooth' });
+  }
+}
+
+function renderTicker() {
+  const last = S.g.history.slice(-6).reverse();
+  $('ticker').innerHTML = last.length
+    ? last.map((h) => {
+        const fork = h.forked !== null && h.forked !== undefined;
+        return `<span class="tick ${fork ? 'fork' : ''}"><i style="background:${tlColor(h.tl)}"></i>${fork ? '⏳ ' : ''}<b>${h.san || ''}</b><span>خط${ar(h.tl + 1)}·ز${ar(h.time)}</span></span>`;
+      }).join('')
+    : '<span class="tick">لسه مفيش نقلات — دور الأبيض</span>';
+}
+
+function switchTo(id) {
+  if (S.thinking) return;
+  S.active = id;
+  S.seen.add(id);
+  S.sel = -1;
+  S.selMoves = [];
+  render();
+}
+
+// ---------------------------------------------------------------- interaction
+function onBoardTap(i) {
+  if (S.thinking || isOver()) return;
+  const t = tl();
+  const st = present();
+  const moverHere = parityOf(t.present) === S.g.turn;
+  if (!moverHere) {
+    const target = S.g.timelines.find((x) => !x.frozen && parityOf(x.present) === S.g.turn);
+    if (target) { switchTo(target.id); toast('الدور في الخط ' + ar(target.id + 1)); }
+    return;
+  }
+  if (S.mode === 'ai' && S.g.turn === 'b') return;
+
+  const hit = S.sel >= 0 ? S.selMoves.find((m) => m.to === i && m.kind === 'now') : null;
+  if (hit) { moveTo(hit); return; }
+  if (st.b[i] && colorOf(st.b[i]) === S.g.turn) {
+    if (S.sel === i) { S.sel = -1; S.selMoves = []; render(); return; }
+    S.sel = i;
+    S.selMoves = legalFrom(S.g, S.active, i);
+    beep('tap');
+    render();
+    return;
+  }
+  if (S.sel >= 0) { S.sel = -1; S.selMoves = []; render(); }
+}
+
+// ---------------------------------------------------------------- time sheet
+function openTimeSheet() {
+  if (S.sel < 0) return;
+  const jumps = S.selMoves.filter((m) => m.kind === 'jump');
+  if (!jumps.length) return;
+  const times = [...new Set(jumps.map((m) => m.time))].sort((a, b) => b - a);
+  S.jump = { open: true, sq: S.sel, time: times[0], moves: jumps, times };
+  const p = present().b[S.sel];
+  $('timeTitle').textContent = 'سافر بالزمن بـ' + (p ? pieceName(p) : 'القطعة');
+  $('timeNote').textContent = 'اختار اللحظة اللي عايز ترجع لها. المسافر بيوصل لخانته الحالية وبعدين بيلعب.';
+  showSheet('timeSheet');
+  paintJumpSheet();
+}
+
+function paintJumpSheet() {
+  const { times, time, sq, moves } = S.jump;
+  if (!times || time == null) return;
+  $('timeChips').innerHTML = times
+    .map((t) => {
+      const n = moves.filter((m) => m.time === t).length;
+      return `<button class="tchip ${t === time ? 'on' : ''}" data-time="${t}">ز${ar(t)}<span class="n">${ar(n)}</span></button>`;
+    })
+    .join('');
+  for (const b of $('timeChips').querySelectorAll('.tchip')) {
+    b.addEventListener('click', () => { S.jump.time = +b.dataset.time; beep('tap'); paintJumpSheet(); });
+  }
+  for (const c of jumpBoard.cells) {
+    const g = c.querySelector('.ghostpc');
+    if (g) g.remove();
+  }
+  const t = tl();
+  const st = t.boards[time];
+  const here = moves.filter((m) => m.time === time);
+  const piece = present().b[sq];
+  const arrivalOccupied = !!st.b[sq];
+  jumpBoard.paint(st, {
+    moves: here,
+    ghost: sq,
+    sel: -1,
+    movableColor: null,
+  });
+  if (!arrivalOccupied) {
+    // show the traveller waiting on its square
+    const cell = jumpBoard.cells[sq];
+    cell.appendChild(pieceNode(piece, 'ghostpc'));
+  }
+}
+
+function onJumpTap(i) {
+  const here = S.jump.moves.filter((m) => m.time === S.jump.time && m.to === i);
+  if (!here.length) return;
+  const mv = here[0];
+  closeSheets();
+  S.sel = mv.from;
+  S.selMoves = S.jump.moves;
+  moveTo(mv);
+}
+
+function pieceName(p) {
+  const n = { p: 'البيدق', n: 'الحصان', b: 'الفيل', r: 'الرخ', q: 'الوزير', k: 'الملك' };
+  return n[p.toLowerCase()] || 'القطعة';
+}
+
+// ---------------------------------------------------------------- history
+function renderHistory() {
+  const list = $('histList');
+  if (!S.g.history.length) {
+    list.innerHTML = '<div class="empty">لسه مفيش نقلات</div>';
+    return;
+  }
+  list.innerHTML = S.g.history
+    .slice()
+    .reverse()
+    .map((h) => {
+      const fork = h.forked !== null && h.forked !== undefined;
+      return `<div class="hrow ${fork ? 'fork' : 'now'}">
+        <span class="n">${ar(h.n)}</span>
+        <span class="d" style="background:${tlColor(h.tl)}"></span>
+        <span class="s">${h.san || ''}</span>
+        <span class="tl">${fork ? '⏳ ' : ''}خط ${ar(h.tl + 1)} · ز${ar(h.time)}</span>
+      </div>`;
+    })
+    .join('');
+}
+
+// ---------------------------------------------------------------- map
+function renderMap() {
+  const tls = S.g.timelines;
+  const depth = (t) => { let d = 0, p = t.parent; while (p !== null) { d++; p = tls[p].parent; } return d; };
+  const levels = {};
+  for (const t of tls) (levels[depth(t)] ||= []).push(t);
+  const NW = 96, NH = 56, GX = 18, GY = 92;
+  let maxW = 0;
+  for (const k in levels) maxW = Math.max(maxW, levels[k].length);
+  const W = Math.max(300, maxW * (NW + GX));
+  const H = (Object.keys(levels).length) * GY + 30;
+  const pos = new Map();
+  for (const k in levels) {
+    const row = levels[k];
+    row.forEach((t, i) => {
+      const x = (W - row.length * (NW + GX) + GX) / 2 + i * (NW + GX);
+      pos.set(t.id, { x, y: 16 + (+k) * GY });
+    });
+  }
+  let svg = `<svg class="maptree" viewBox="0 0 ${W} ${H}" width="${Math.min(W, 340)}" height="${Math.min(H, 340)}">`;
+  for (const t of tls) {
+    if (t.parent === null) continue;
+    const a = pos.get(t.parent), b = pos.get(t.id);
+    const x1 = a.x + NW / 2, y1 = a.y + NH, x2 = b.x + NW / 2, y2 = b.y;
+    svg += `<path d="M${x1} ${y1} C ${x1} ${y1 + 26}, ${x2} ${y2 - 26}, ${x2} ${y2}" fill="none" stroke="${tlColor(t.id)}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="4 3"/>`;
+    svg += `<text x="${x1 + 8}" y="${(y1 + y2) / 2 + 4}" fill="#a9b6d8" font-size="10" text-anchor="start">⏳ ز${ar(t.forkTime)}</text>`;
+  }
+  for (const t of tls) {
+    const p = pos.get(t.id);
+    const on = t.id === S.active;
+    svg += `<g class="mnode ${on ? 'on' : ''}" data-tl="${t.id}">
+      <rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="13" fill="${on ? 'rgba(232,180,90,.16)' : 'rgba(255,255,255,.05)'}" stroke="${tlColor(t.id)}" stroke-opacity="${on ? 1 : .5}" stroke-width="${on ? 2.5 : 1.4}"/>
+      <text x="${p.x + NW / 2}" y="${p.y + 22}" fill="#eef2ff" font-size="12" font-weight="700" text-anchor="middle">خط ${ar(t.id + 1)}</text>
+      <text x="${p.x + NW / 2}" y="${p.y + 39}" fill="#8f9dc4" font-size="10" text-anchor="middle">ز${ar(t.present)} · ${parityOf(t.present) === 'w' ? 'أبيض' : 'أسود'}${t.frozen ? ' · متجمد' : ''}</text>
+    </g>`;
+  }
+  svg += '</svg>';
+  $('mapWrap').innerHTML = svg;
+  for (const g of $('mapWrap').querySelectorAll('.mnode')) {
+    g.addEventListener('click', () => { switchTo(+g.dataset.tl); closeSheets(); beep('tap'); });
+  }
+}
+
+// ---------------------------------------------------------------- result
+function showResult() {
+  const over = $('overlay');
+  const w = S.g.winner;
+  const detail = S.g.endDetail || {};
+  if (w) {
+    $('ovIcon').textContent = '♛';
+    $('ovTitle').textContent = 'كش مات!';
+    $('ovText').textContent = (w === 'w' ? 'الأبيض' : 'الأسود') + ' كسب بكش مات في الخط ' +
+      ar((detail.tl ?? 0) + 1) + ' عند الزمن ' + ar(detail.time ?? 0) + '.';
+  } else {
+    $('ovIcon').textContent = '⚖';
+    $('ovTitle').textContent = 'تعادل';
+    $('ovText').textContent = 'كل الخطوط الزمنية خلصت من غير كش مات.';
+  }
+  over.hidden = false;
+}
+
+// ---------------------------------------------------------------- sheets
+function showSheet(id) {
+  closeSheets(true);
+  $('scrim').hidden = false;
+  $(id).hidden = false;
+  if (id === 'timeSheet') S.jump.open = true;
+}
+function closeSheets(keepScrim = false) {
+  for (const id of ['timeSheet', 'historySheet', 'mapSheet', 'menuSheet', 'rulesSheet']) $(id).hidden = true;
+  if (!keepScrim) $('scrim').hidden = true;
+  S.jump.open = false;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+// ---------------------------------------------------------------- persistence
+function save() {
+  try {
+    const data = {
+      moves: S.g.history.map((h) => ({ kind: h.kind, tl: h.tl, time: h.time, from: h.from, to: h.to, promo: h.promo, cap: h.cap })),
+      mode: S.mode, level: S.level, sound: S.sound, active: S.active,
+    };
+    localStorage.setItem(STORE, JSON.stringify(data));
+  } catch { /* private mode */ }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (d.mode) S.mode = d.mode;
+    if (d.level) S.level = d.level;
+    if (typeof d.sound === 'boolean') S.sound = d.sound;
+    if (Array.isArray(d.moves) && d.moves.length) {
+      S.g = replay(d.moves);
+      S.active = Math.min(d.active ?? 0, S.g.timelines.length - 1);
+      for (const t of S.g.timelines) S.seen.add(t.id);
+      return true;
+    }
+  } catch { /* ignore */ }
+  return false;
+}
+
+// ---------------------------------------------------------------- new game / undo
+function newGame(keepMode = true) {
+  S.g = createGame();
+  S.active = 0;
+  S.sel = -1;
+  S.selMoves = [];
+  S.seen = new Set([0]);
+  S.thinking = false;
+  $('overlay').hidden = true;
+  closeSheets();
+  save();
+  render();
+}
+
+function undo() {
+  if (!S.g.history.length || S.thinking) return;
+  const moves = S.g.history.map((h) => ({ kind: h.kind, tl: h.tl, time: h.time, from: h.from, to: h.to, promo: h.promo, cap: h.cap }));
+  let n = moves.length - 1;
+  if (S.mode === 'ai' && n % 2 === 1) n--; // leave the human to move
+  S.g = replay(moves.slice(0, Math.max(0, n)));
+  S.active = S.g.timelines.length - 1;
+  S.seen = new Set(S.g.timelines.map((t) => t.id));
+  S.sel = -1;
+  S.selMoves = [];
+  S.thinking = false;
+  $('overlay').hidden = true;
+  closeSheets();
+  save();
+  render();
+}
+
+// ---------------------------------------------------------------- boot
+function boot() {
+  try {
+    view3d = createBoard3D($('board3d'), { onSquare: onBoardTap });
+    $('board').hidden = true;
+  } catch (e) {
+    view3d = null;
+    $('board3d').hidden = true;
+    board = new Board($('board'), onBoardTap, true);
+  }
+  jumpBoard = new Board($('jumpBoard'), onJumpTap, false);
+
+  $('btnTime').addEventListener('click', openTimeSheet);
+  $('btnHistory').addEventListener('click', () => { renderHistory(); showSheet('historySheet'); });
+  $('btnMap').addEventListener('click', () => { renderMap(); showSheet('mapSheet'); });
+  $('btnUndo').addEventListener('click', undo);
+  $('btnMenu').addEventListener('click', () => { syncMenu(); showSheet('menuSheet'); });
+  $('scrim').addEventListener('click', () => closeSheets());
+  for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => closeSheets());
+
+  $('modeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.mode = b.dataset.mode; syncMenu(); save();
+    if (S.mode === 'ai' && S.g.turn === 'b') maybeAI();
+  });
+  $('lvlSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.level = b.dataset.lvl; syncMenu(); save();
+  });
+  $('soundSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.sound = b.dataset.sound === 'on'; syncMenu(); save(); if (S.sound) beep('tap');
+  });
+  $('btnNew').addEventListener('click', () => newGame());
+  $('btnRules').addEventListener('click', () => { fillRules(); showSheet('rulesSheet'); });
+
+  $('ovNew').addEventListener('click', () => newGame());
+  $('ovUndo').addEventListener('click', undo);
+  $('ovClose').addEventListener('click', () => { $('overlay').hidden = true; });
+
+  $('coachOk').addEventListener('click', () => {
+    $('coach').hidden = true;
+    try { localStorage.setItem('kira4d.coach', '1'); } catch { /* ignore */ }
+  });
+
+  const restored = load();
+  syncMenu();
+  fillRules();
+  render();
+  if (!restored) {
+    let seenCoach = false;
+    try { seenCoach = localStorage.getItem('kira4d.coach') === '1'; } catch { /* ignore */ }
+    if (!seenCoach) $('coach').hidden = false;
+  }
+  if (S.mode === 'ai' && S.g.turn === 'b' && !isOver()) maybeAI();
+}
+
+function syncMenu() {
+  for (const b of $('modeSeg').children) b.classList.toggle('on', b.dataset.mode === S.mode);
+  for (const b of $('lvlSeg').children) b.classList.toggle('on', b.dataset.lvl === S.level);
+  for (const b of $('soundSeg').children) b.classList.toggle('on', (b.dataset.sound === 'on') === S.sound);
+  $('lvlSeg').classList.toggle('hide', S.mode !== 'ai');
+  $('lvlLabel').classList.toggle('hide', S.mode !== 'ai');
+}
+
+function fillRules() {
+  $('rulesBody').innerHTML = `
+  <h3>الفكرة</h3>
+  <p>كل خط زمني مباراة شطرنج كاملة. بتلعب في أي خط دوره عليك، وأي نقلة بتعملها بتضيف لحظة جديدة
+  (<span class="k">ز</span>) للخط ده. النقلات العادية زي الشطرنج بالظبط: كش، تبديل، أخذ بالتجاوز، ترقية.</p>
+
+  <h3>السفر عبر الزمن</h3>
+  <ul>
+    <li>اختار قطعة في الخط النشط، ولو عندها نقلة <span class="k">عبر الزمن</span> هيظهر زرها.</li>
+    <li>المسافر بيرجع للحظة قديمة <span class="k">كان دورك فيها</span>، وبياخد مكان نسخته القديمة
+    (مفيش نسختين من نفس القطعة)، وبعدين بيلعب نقلة عادية من هناك.</li>
+    <li>النقلة دي بتفتح <span class="k">خط زمني جديد</span> بيفضل ماشي لوحده، والخط القديم مابيتأثرش.</li>
+  </ul>
+
+  <h3>الفوز</h3>
+  <p>كش مات في حاضر أي خط = الفوز فوراً. عشان كده ممكن تفتح خط جديد وتهاجم منه.</p>
+
+  <h3>قواعد الشرعية</h3>
+  <ul>
+    <li>ممنوع تسيب ملكك في كش في حاضر أي خط — يعني لو أنت في كش في خط، لازم ترد في نفس الخط.</li>
+    <li>الأبيض بيسافر للحظات اللي كان دوره فيها (ز٠، ز٢، ز٤…) والأسود للفردية.</li>
+    <li>الخط اللي بيوصل لستيلمات أو ٥٠ نقلة أو تكرير بيتجمد ومحدش بيكسب فيه. لو كل الخطوط تجمدت = تعادل.</li>
+    <li>اللعبة بتستحمل لحد <span class="k">٥ خطوط</span> زمنية — عشان الرقعة تفضل واضحة على الموبايل.</li>
+  </ul>
+
+  <h3>تحت الغطاء</h3>
+  <p>كل رقعة في اللعبة موقع شطرنج قانوني كامل، ومحرك النقلات متحقق منه بـ perft على ٥ مواقع منشورة
+  و٢٤ اختبار قاعدة. طبقة الزمن فوقه بتضيف النسخ والتفرعات والشرعية عبر كل الخطوط.</p>`;
+}
+
+// debug/demo hooks used by the screenshot + QA scripts
+window.__kira = {
+  get game() { return S.g; },
+  get state() { return S; },
+  move(from, to, kind = 'now', time = null) {
+    const list = legalFrom(S.g, S.active, nameSq(from));
+    const mv = list.find((m) => m.to === nameSq(to) && m.kind === kind && (time === null || m.time === time));
+    if (!mv) throw new Error('no move ' + from + to + ' ' + kind + ' ' + time);
+    moveTo(mv);
+    return true;
+  },
+  select(sq) { onBoardTap(nameSq(sq)); },
+  squareToScreen(i) { return view3d ? view3d.squareToScreen(i) : { x: 0.5, y: 0.5 }; },
+  moveIn(tl, from, to, kind = 'now', time = null) {
+    const list = legalFrom(S.g, tl, nameSq(from));
+    const mv = list.find((m) => m.to === nameSq(to) && m.kind === kind && (time === null || m.time === time));
+    if (!mv) throw new Error('no move ' + from + to + ' ' + kind + ' ' + time + ' in tl' + tl);
+    S.active = tl;
+    moveTo(mv);
+    return true;
+  },
+  openTime() { openTimeSheet(); },
+  setTime(t) { S.jump.time = t; paintJumpSheet(); },
+  jumpTo(sq) { onJumpTap(nameSq(sq)); },
+  openMap() { renderMap(); showSheet('mapSheet'); },
+  openHistory() { renderHistory(); showSheet('historySheet'); },
+  openMenu() { syncMenu(); showSheet('menuSheet'); },
+  openRules() { fillRules(); showSheet('rulesSheet'); },
+  close() { closeSheets(); $('overlay').hidden = true; },
+  switchTo(id) { switchTo(id); },
+  setMode(m, lvl) { S.mode = m; if (lvl) S.level = lvl; syncMenu(); render(); },
+  newGame,
+  timeRender(n = 20) {
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) render();
+    return +((performance.now() - t0) / n).toFixed(2);
+  },
+  timeMove(tl, from, to, kind = 'now', time = null) {
+    const t0 = performance.now();
+    this.moveIn(tl, from, to, kind, time);
+    return +(performance.now() - t0).toFixed(2);
+  },
+  replayMoves(list) { for (const [f, t, k, ti] of list) this.move(f, t, k || 'now', ti); },
+};
+
+boot();
+
+return {  };
+})();
+if (__mods.ui.startApp) __mods.ui.startApp();
+
+</script>
+</body>
+</html>
